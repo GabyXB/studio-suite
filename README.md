@@ -32,7 +32,7 @@ The three stay separate: each has its own steps, styles and page in the panel.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Idea, footage<br>or product brief"] --> B["Claude writes<br>the lines and the plan"]
     B --> C{"You approve<br>the lines"}
     C --> D["Voice and<br>still frames"]
