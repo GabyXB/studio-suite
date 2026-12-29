@@ -31,15 +31,12 @@ The three stay separate: each has its own steps, styles and page in the panel.
 
 ## How it works
 
-```mermaid
-flowchart TD
-    A["Idea, footage<br>or product brief"] --> B["Claude writes<br>the lines and the plan"]
-    B --> C{"You approve<br>the lines"}
-    C --> D["Voice and<br>still frames"]
-    D --> E["Local render<br>with ffmpeg"]
-    E --> F{"You watch"}
-    F --> G["You publish"]
-```
+1. You give an idea, your footage or a product brief.
+2. Claude writes the lines and the plan.
+3. **You approve the lines.**
+4. The studio makes the voice and the still frames.
+5. Your PC renders the film with ffmpeg.
+6. **You watch it, then you publish it yourself.**
 
 - **Code draws the pictures.** Claude writes story data; the engine animates it. Animation depends on time only, so a render can be repeated.
 - **Stills before the render.** Frames are checked before a film is rendered.
