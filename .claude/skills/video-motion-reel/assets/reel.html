@@ -1,0 +1,516 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Display; src: url(fonts/Display.ttf); }
+@font-face { font-family: Italic; src: url(fonts/Serif.ttf); }
+html,body { margin:0; background:#000; } canvas { width:540px; height:960px; }
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<svg id="svg" width="0" height="0" style="position:absolute"></svg>
+<script src="production.js"></script>
+<script>
+'use strict';
+// Flat 2D engine. Every picture is a pure function of (shot, local time): no clock, no random.
+const W = 1080, H = 1920, FPS = 30, N = 160, SHUTTER = .5, SUB = 8;
+const PAL = Object.assign({ ink: '#1a1624', paper: '#f2ecdd', hot: '#f4481f', cool: '#2436d9' }, FILM.palette || {});
+const SHOTS = FILM.shots;
+const die = (m) => { console.error(m); throw new Error(m); };
+const col = (n) => PAL[n] || die(`unknown colour "${n}"; use ${Object.keys(PAL).join(', ')}`);
+
+// ---------- maths ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function bezier(x1, y1, x2, y2) {
+  const f = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  return (p) => { if (p <= 0) return 0; if (p >= 1) return 1; let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (f(x1, x2, m) < p) lo = m; else hi = m; } return f(y1, y2, lo); };
+}
+const EASE = {
+  linear: (p) => clamp(p),
+  out: bezier(.16, 1, .3, 1),            // fast start, long settle: the default
+  in: bezier(.6, 0, .9, .4),
+  inout: bezier(.76, 0, .24, 1),
+  back: bezier(.34, 1.56, .64, 1),       // overshoot about 10 %
+  antic: bezier(.68, -.45, .3, 1.35),    // pulls back first, then overshoots
+};
+const ease = (n) => EASE[n] || die(`unknown ease "${n}"; use ${Object.keys(EASE).join(', ')}`);
+const spring = (t, amp = .22, hz = 4.2, decay = 9) => t < 0 ? 0 : amp * Math.cos(2 * Math.PI * hz * t) * Math.exp(-decay * t);
+
+// ---------- shapes: SVG paths in a box of -100..100, sampled into contours of N points ----------
+const circ = (x, y, r) => `M${x},${y - r}A${r},${r} 0 1 1 ${x - .1},${y - r}Z`;
+const box = (x, y, w, h) => `M${x},${y}h${w}v${h}h${-w}Z`;
+const poly = (pts) => 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join('L') + 'Z';
+const star = (n, r1, r2) => poly([...Array(n * 2)].map((_, i) => { const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? r2 : r1; return [Math.cos(a) * r, Math.sin(a) * r]; }));
+const SHAPES = {
+  circle: circ(0, 0, 100),
+  ring: circ(0, 0, 100) + circ(0, 0, 66),
+  square: box(-90, -90, 180, 180),
+  bar: box(-100, -16, 200, 32),
+  triangle: 'M0,-100L96,74H-96Z',
+  drop: 'M0,-100C22,-55 72,-8 72,34C72,75 40,100 0,100C-40,100 -72,75 -72,34C-72,-8 -22,-55 0,-100Z',
+  burst: star(11, 108, 60),
+  star: star(5, 105, 46),
+  comma: 'M0,-72C40,-72 66,-44 66,-4C66,52 22,92 -44,112L-54,88C-12,72 14,48 18,22C12,26 2,28 -6,28C-36,28 -58,6 -58,-22C-58,-52 -34,-72 0,-72Z',
+  heart: 'M0,90C-60,45 -100,8 -100,-34C-100,-70 -74,-90 -46,-90C-24,-90 -8,-76 0,-58C8,-76 24,-90 46,-90C74,-90 100,-70 100,-34C100,8 60,45 0,90Z',
+  clock: circ(0, 0, 100) + circ(0, 0, 76) + 'M-8,-60H8V-8L44,26L32,38L-8,0Z',
+  bed: 'M-100,-58H-80V2H-72C-72,-26 -30,-26 -24,2H-14V-12H88Q100,-12 100,0V58H80V36H-80V58H-100Z',
+  pan: 'M-100,-24H30V6Q30,34 2,34H-72Q-100,34 -100,6ZM28,-22L104,-38L108,-20L30,-4Z',
+  stairs: 'M-100,100V50H-50V0H0V-50H50V-100H100V100Z',
+  drum: box(-90, -100, 180, 200) + circ(0, 14, 62) + circ(-58, -72, 12) + box(6, -82, 58, 20),
+  bubble: 'M-80,-82H80Q100,-82 100,-62V34Q100,54 80,54H-22L-70,96L-62,54H-80Q-100,54 -100,34V-62Q-100,-82 -80,-82Z',
+  house: 'M0,-100L100,-14H76V96H20V34H-20V96H-76V-14H-100Z',
+  arrow: 'M-100,-24H26V-66L100,0L26,66V24H-100Z',
+  check: 'M-96,4L-62,-30L-28,4L66,-90L100,-56L-28,72Z',
+  cup: 'M-76,-70H56V-44H78Q100,-44 100,-16V0Q100,30 70,30H52Q40,80 -10,80Q-72,80 -76,0ZM56,-20V8H70Q78,8 78,0V-16Q78,-20 72,-20Z',
+  bottle: 'M-16,-100H16V-74H12V-56Q46,-38 46,0V86Q46,100 32,100H-32Q-46,100 -46,86V0Q-46,-38 -12,-56V-74H-16Z',
+  phone: box(-52, -100, 104, 200) + box(-40, -80, 80, 150) + circ(0, 85, 8),
+  bag: 'M-74,-42H-40C-40,-118 40,-118 40,-42H74L88,100H-88ZM-20,-42H20C20,-88 -20,-88 -20,-42Z',
+  bolt: 'M14,-100L-66,14H-8L-22,100L66,-20H6Z',
+};
+const svg = document.getElementById('svg');
+function area(c) { let a = 0; for (let i = 0; i < c.length; i++) { const p = c[i], q = c[(i + 1) % c.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+function resample(pts) {
+  const d = [0]; for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1], b = pts[i % pts.length]; d.push(d[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const out = []; let j = 0;
+  for (let k = 0; k < N; k++) { const s = k / N * d[pts.length]; while (d[j + 1] < s) j++; const a = pts[j], b = pts[(j + 1) % pts.length], f = (s - d[j]) / (d[j + 1] - d[j] || 1); out.push([lerp(a[0], b[0], f), lerp(a[1], b[1], f)]); }
+  return out;
+}
+function tidy(list) { return list.map((c) => area(c) < 0 ? c.slice().reverse() : c).sort((a, b) => area(b) - area(a)); }
+function samplePath(d) {
+  return tidy(d.split(/(?=M)/).filter((s) => s.trim()).map((part) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'path'); el.setAttribute('d', part); svg.appendChild(el);
+    const len = el.getTotalLength(), pts = [];
+    for (let i = 0; i < 640; i++) { const p = el.getPointAtLength(len * i / 640); pts.push([p.x, p.y]); }
+    el.remove(); return resample(pts);
+  }));
+}
+// outline of a glyph (marching squares on its bitmap), so that a letter can become an object
+function sampleGlyph(ch, font) {
+  const S = 420, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.font = `300px ${font}`; g.textBaseline = 'alphabetic';
+  const w = g.measureText(ch).width; g.fillText(ch, (S - w) / 2, 320);
+  const a = g.getImageData(0, 0, S, S).data, on = (x, y) => a[(y * S + x) * 4 + 3] > 127 ? 1 : 0;
+  const next = new Map(), key = (p) => p[0] + ',' + p[1];
+  const E = { 1: [['l', 't']], 2: [['t', 'r']], 3: [['l', 'r']], 4: [['r', 'b']], 5: [['l', 't'], ['r', 'b']], 6: [['t', 'b']], 7: [['l', 'b']], 8: [['b', 'l']], 9: [['b', 't']], 10: [['t', 'r'], ['b', 'l']], 11: [['b', 'r']], 12: [['r', 'l']], 13: [['r', 't']], 14: [['t', 'l']] };
+  for (let y = 0; y < S - 1; y++) for (let x = 0; x < S - 1; x++) {
+    const m = on(x, y) + 2 * on(x + 1, y) + 4 * on(x + 1, y + 1) + 8 * on(x, y + 1);
+    const at = { t: [x + .5, y], r: [x + 1, y + .5], b: [x + .5, y + 1], l: [x, y + .5] };
+    for (const [p, q] of E[m] || []) next.set(key(at[p]), at[q]);
+  }
+  const loops = [];
+  while (next.size) {
+    let k = next.keys().next().value; const loop = [];
+    while (next.has(k)) { const p = next.get(k); next.delete(k); loop.push([p[0] - S / 2, p[1] - 212]); k = key(p); }
+    if (loop.length > 24) loops.push(resample(loop));
+  }
+  return { box: tidy(loops), w };  // 300 px font, origin at the middle of the cap height
+}
+const cache = new Map();
+function contours(name) {
+  if (!cache.has(name)) {
+    let c;
+    if (name.startsWith('path:')) c = samplePath(name.slice(5));
+    else if (name.startsWith('glyph:')) { const g = sampleGlyph(name.slice(6), 'Display'); c = g.box.map((l) => l.map((p) => [p[0] * .92, p[1] * .92])); }
+    else c = samplePath(SHAPES[name] || die(`unknown shape "${name}"; use ${Object.keys(SHAPES).join(', ')}, glyph:X or path:<svg path>`));
+    cache.set(name, c);
+  }
+  return cache.get(name);
+}
+const centre = (c) => c.reduce((s, p) => [s[0] + p[0] / c.length, s[1] + p[1] / c.length], [0, 0]);
+const pairs = new Map();
+function morph(a, b, p) {
+  if (a === b || p <= 0) return contours(a);
+  if (p === 1) return contours(b);
+  const k = a + '>' + b;
+  if (!pairs.has(k)) {
+    const A = contours(a), B = contours(b), out = [];
+    for (let i = 0; i < Math.max(A.length, B.length); i++) {
+      let u = A[i], v = B[i];
+      if (!u) { const c = centre(v); u = v.map(() => c); }
+      if (!v) { const c = centre(u); v = u.map(() => c); }
+      let best = 0, bd = 1e18;
+      for (let o = 0; o < N; o += 2) { let d = 0; for (let j = 0; j < N; j += 4) { const q = v[(j + o) % N]; d += (u[j][0] - q[0]) ** 2 + (u[j][1] - q[1]) ** 2; } if (d < bd) { bd = d; best = o; } }
+      out.push([u, v.map((_, j) => v[(j + best) % N])]);
+    }
+    pairs.set(k, out);
+  }
+  return pairs.get(k).map(([u, v]) => u.map((q, j) => [lerp(q[0], v[j][0], p), lerp(q[1], v[j][1], p)]));
+}
+
+// ---------- elements ----------
+const FONTS = { display: 'Display', serif: 'Italic' };
+const mctx = document.createElement('canvas').getContext('2d');
+const layouts = new Map();
+function layout(e) {
+  const k = JSON.stringify([e.text, e.size, e.font, e.maxw, e.leading]);
+  if (!layouts.has(k)) {
+    const font = FONTS[e.font || 'display'] || die(`unknown font "${e.font}"`);
+    let size = e.size || 120; const lines = e.text.split('\n'), plain = lines.map((l) => l.replace(/\*/g, ''));
+    mctx.font = `${size}px ${font}`;
+    const widest = Math.max(...plain.map((l) => mctx.measureText(l).width));
+    if (widest > (e.maxw || 860)) size *= (e.maxw || 860) / widest;
+    mctx.font = `${size}px ${font}`;
+    const lh = size * (e.leading || 1.02), chars = []; let hot = false, n = 0;
+    lines.forEach((raw, li) => {
+      const s = plain[li], w = mctx.measureText(s).width, y = (li - (lines.length - 1) / 2) * lh;
+      let i = 0;
+      for (const ch of raw) {
+        if (ch === '*') { hot = !hot; continue; }
+        const x0 = mctx.measureText(s.slice(0, i)).width, cw = mctx.measureText(ch).width;
+        if (ch !== ' ') chars.push({ ch, x: x0 + cw / 2 - w / 2, y, w: cw, hot, n: n++, line: li });
+        i += ch.length;
+      }
+    });
+    layouts.set(k, { size, font, chars, lh });
+  }
+  return layouts.get(k);
+}
+const BASE = { x: 540, y: 960, size: 200, sx: 1, sy: 1, rot: 0 };
+// state of an element at local time t: its own values changed by the moves listed in "to"
+function state(e, t) {
+  const s = { ...BASE, color: 'ink', ...(e.kind === 'text' ? { size: 1 } : {}) };
+  for (const k of ['x', 'y', 'sx', 'sy', 'rot', 'color']) if (e[k] !== undefined) s[k] = e[k];
+  if (e.kind !== 'text' && e.size !== undefined) s.size = e.size;
+  s.rgb = col(s.color); s.shape = e.shape || 'circle'; s.from = s.shape; s.p = 1;
+  for (const m of e.to || []) {
+    if (t < m.t) break;
+    const raw = clamp((t - m.t) / (m.dur || .4)), q = ease(m.ease || 'antic')(raw);
+    for (const k of ['x', 'y', 'size', 'sx', 'sy', 'rot']) if (m[k] !== undefined) s[k] = lerp(s[k], m[k], q);
+    if (m.color) s.rgb = mix(s.rgb, col(m.color), clamp(raw * 2.5 - .75));
+    if (m.shape) { s.from = s.shape; s.shape = m.shape; s.p = ease('inout')(raw); }
+  }
+  return s;
+}
+function mix(a, b, p) {
+  if (p <= 0) return a; if (p >= 1) return b;
+  const h = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), x = h(a), y = h(b);
+  return '#' + x.map((v, i) => Math.round(lerp(v, y[i], p)).toString(16).padStart(2, '0')).join('');
+}
+function loop(e, t) {
+  const l = e.loop; const r = { dx: 0, dy: 0, k: 1, rot: 0, sx: 1, sy: 1 };
+  if (!l) return r;
+  const per = l.period || 1, u = ((t / per - (l.phase || 0)) % 1 + 1) % 1, on = clamp(t * 4);
+  if (l.type === 'pulse') r.k = 1 + (l.amp ?? .08) * Math.max(0, Math.sin(u * Math.PI * 2)) ** 3 * on;
+  else if (l.type === 'spin') r.rot = 360 * t / per;
+  else if (l.type === 'wobble') r.rot = (l.amp ?? 6) * Math.sin(u * Math.PI * 2) * on;
+  else if (l.type === 'hop') { const q = u < .6 ? u / .6 : 0; r.dy = -(l.amp ?? 60) * 4 * q * (1 - q) * on; const land = u >= .6 ? 1 - (u - .6) / .4 : 0; r.sx = 1 + .3 * land ** 3 * on; r.sy = 1 - .25 * land ** 3 * on; }
+  else if (l.type === 'float') { r.dy = (l.amp ?? 18) * Math.sin(u * Math.PI * 2) * on; }
+  else die(`unknown loop "${l.type}"; use pulse, spin, wobble, hop, float`);
+  return r;
+}
+const ENTERS = ['rise', 'slam', 'pop', 'drop', 'slide', 'type', 'flip', 'draw'];
+const EXITS = ['pop', 'fall', 'sink', 'fly'];
+// how one part (a letter, or a whole shape) looks while entering; p = seconds since its start
+function entering(type, p, i, lh) {
+  const r = { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0, clip: false, hide: p < 0 };
+  if (p < 0 || !type) return r;
+  if (type === 'rise') { const q = EASE.out(p / .36); r.dy = (1 - q) * lh * 1.05; r.clip = q < .999; r.sy = 1 + (1 - q) * .25; }
+  else if (type === 'slam') { const q = EASE.in(clamp(p / .13)); const k = lerp(1.8, 1, q), s = spring(p - .13); r.sx = k * (1 + s); r.sy = k * (1 - s); r.hide = p < 0; }
+  else if (type === 'pop') { const q = clamp(p / .38), k = q <= 0 ? 0 : EASE.back(q); r.sx = r.sy = Math.max(0, k); }
+  else if (type === 'drop') { const fall = .26; if (p < fall) { const q = (p / fall) ** 2; r.dy = -(1 - q) * 1100; r.sy = 1 + .35 * q; r.sx = 1 - .18 * q; } else { const s = spring(p - fall, .3); r.sx = 1 + s; r.sy = 1 - s; r.dy = s * lh * .45; } }
+  else if (type === 'slide') { const q = EASE.out(p / .42), side = i % 2 ? 1 : -1; r.dx = (1 - q) * 900 * side; r.sx = 1 + (1 - q) * .9; }
+  else if (type === 'flip') { const q = clamp(p / .34); r.sy = q >= 1 ? 1 : EASE.back(q); r.rot = (1 - EASE.out(q)) * -25; }
+  else if (type === 'type') { r.sx = r.sy = 1 + .18 * clamp(1 - p / .09); }
+  return r;
+}
+function leaving(type, p, i) {
+  const r = { dx: 0, dy: 0, k: 1, rot: 0, sy: 1, clip: false };
+  if (p <= 0 || !type) return r;
+  if (type === 'pop') { const q = clamp(p / .26); r.k = Math.max(0, 1 - EASE.antic(q)); }
+  else if (type === 'fall') { const v = 200 + 260 * hash(i); r.dy = -v * p + 4200 * p * p; r.dx = (hash(i + 9) - .5) * 700 * p; r.rot = (hash(i + 5) - .5) * 500 * p; }
+  else if (type === 'sink') { const q = EASE.antic(clamp(p / .3)); r.dy = q * 400; r.k = 1 - q * .2; r.clip = true; if (q > .98) r.k = 0; }
+  else if (type === 'fly') { r.dx = (i % 2 ? 1 : -1) * 3600 * p * p - (i % 2 ? 1 : -1) * 240 * p; }
+  else die(`unknown exit "${type}"; use ${EXITS.join(', ')}`);
+  return r;
+}
+function fill(g, list, s) {
+  g.beginPath();
+  for (const c of list) { g.moveTo(c[0][0] * s, c[0][1] * s); for (let i = 1; i < c.length; i++) g.lineTo(c[i][0] * s, c[i][1] * s); g.closePath(); }
+  g.fill('evenodd');
+}
+function drawText(g, e, t, hidden) {
+  const L = layout(e), s = state(e, t), lo = loop(e, t), en = e.enter || {}, ex = e.exit;
+  if (en.type && !ENTERS.includes(en.type)) die(`unknown enter "${en.type}"; use ${ENTERS.join(', ')}`);
+  g.save(); g.translate(s.x + lo.dx, s.y + lo.dy); g.rotate((s.rot + lo.rot) * Math.PI / 180); g.scale(s.size * s.sx * lo.k * lo.sx, s.size * s.sy * lo.k * lo.sy);
+  g.font = `${L.size}px ${L.font}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const cap = L.size * .36;
+  for (const c of L.chars) {
+    if (hidden && hidden.has(c.n)) continue;
+    const p = t - (en.t || 0) - c.n * (en.stagger ?? (en.type === 'type' ? .06 : .03));
+    const a = en.type ? entering(en.type, p, c.line, L.lh) : entering(null, 0);
+    const b = ex ? leaving(ex.type, t - ex.t - c.n * (ex.stagger ?? .012), c.n) : leaving(null, 0);
+    if (a.hide || b.k <= .001) continue;
+    g.save();
+    if (a.clip || b.clip) { g.beginPath(); g.rect(c.x - L.size, c.y - cap - L.size * .18, L.size * 2, cap * 2 + L.size * .36); g.clip(); }
+    g.translate(c.x + a.dx + b.dx, c.y + a.dy + b.dy); g.rotate((a.rot + b.rot) * Math.PI / 180); g.scale(a.sx * b.k, a.sy * b.k);
+    g.fillStyle = c.hot ? col(e.accent || 'hot') : s.rgb; g.fillText(c.ch, 0, cap);
+    g.restore();
+  }
+  g.restore();
+}
+function drawShape(g, e, t, ghost) {
+  const s = state(e, t), lo = loop(e, t), en = e.enter || {}, ex = e.exit;
+  const p = t - (en.t || 0), a = en.type && en.type !== 'draw' ? entering(en.type, p, 0, s.size) : entering(null, 0);
+  const b = ex ? leaving(ex.type, t - ex.t, 1) : leaving(null, 0);
+  if (a.hide || b.k <= .001 || (en.type === 'draw' && p < 0)) return;
+  // speed of the moves gives stretch along the way it travels
+  const u = state(e, t - 1 / FPS), vx = s.x - u.x, vy = s.y - u.y, v = Math.hypot(vx, vy), st = e.stretch === false ? 0 : clamp((v - 8) / 260, 0, .45), ang = Math.atan2(vy, vx);
+  g.save(); g.translate(s.x + lo.dx + a.dx + b.dx, s.y + lo.dy + a.dy + b.dy);
+  g.rotate(ang); g.scale(1 + st, 1 - st * .55); g.rotate(-ang);
+  g.rotate((s.rot + lo.rot + a.rot + b.rot) * Math.PI / 180); g.scale(s.sx * lo.k * lo.sx * a.sx * b.k, s.sy * lo.k * lo.sy * a.sy * b.k);
+  if (en.type === 'draw') { const q = EASE.out(p / .6); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s.size * 2, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2 + 1e-4); g.clip(); }
+  g.fillStyle = ghost || s.rgb; fill(g, morph(s.from, s.shape, s.p), s.size / 100);
+  g.restore();
+}
+function drawLine(g, e, t) {
+  const s = state(e, t), q = EASE.inout(clamp((t - (e.enter?.t || 0)) / (e.enter?.dur || .6)));
+  const b = e.exit ? clamp((t - e.exit.t) / .25) : 0;
+  if (q <= 0 || b >= 1) return;
+  const pts = e.pts, seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), total = seg.reduce((x, y) => x + y, 0);
+  g.save(); g.strokeStyle = g.fillStyle = s.rgb; g.lineWidth = (e.width || 14) * (1 - b); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(...pts[0]); let left = total * q, end = pts[0], dir = 0;
+  for (let i = 0; i < seg.length && left > 0; i++) { const f = clamp(left / seg[i]); end = [lerp(pts[i][0], pts[i + 1][0], f), lerp(pts[i][1], pts[i + 1][1], f)]; dir = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]); g.lineTo(...end); left -= seg[i]; }
+  g.stroke();
+  if (e.ticks) for (let d = 0, n = 0; d <= total * q; d += e.ticks, n++) { const f = d / total, a = pts[0], z = pts[pts.length - 1], h = n % 5 ? 28 : 56; g.lineWidth = 8 * (1 - b); g.beginPath(); g.moveTo(lerp(a[0], z[0], f), lerp(a[1], z[1], f)); g.lineTo(lerp(a[0], z[0], f) + Math.sin(dir) * h, lerp(a[1], z[1], f) - Math.cos(dir) * h); g.stroke(); }
+  g.beginPath(); g.arc(end[0], end[1], (e.width || 14) * (1 - b), 0, 7); g.fill();
+  g.restore();
+}
+function drawBurst(g, e, t) {
+  const p = t - e.t; if (p < 0 || p > .34) return;
+  const q = EASE.out(p / .34), n = e.n || 10, r = e.r || 260;
+  g.save(); g.strokeStyle = col(e.color || 'hot'); g.lineCap = 'round'; g.lineWidth = 16 * (1 - q) + 2;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .3, r0 = r * (.55 + .75 * q), r1 = r0 + r * .4 * (1 - q); g.beginPath(); g.moveTo(e.x + Math.cos(a) * r0, e.y + Math.sin(a) * r0); g.lineTo(e.x + Math.cos(a) * r1, e.y + Math.sin(a) * r1); g.stroke(); }
+  g.restore();
+}
+function drawElement(g, e, t, hidden) {
+  if (e.kind === 'text') { drawText(g, e, t, hidden); return; }
+  if (e.kind === 'count') { const q = EASE.out(clamp((t - (e.t || 0)) / (e.dur || 1))); drawText(g, { ...e, kind: 'text', text: `${e.prefix || ''}${Math.round(lerp(e.a || 0, e.b, q))}${e.suffix || ''}` }, t); return; }
+  if (e.kind === 'line') { drawLine(g, e, t); return; }
+  if (e.kind === 'burst') { drawBurst(g, e, t); return; }
+  if (e.kind !== 'shape') die(`unknown element kind "${e.kind}"; use text, shape, line, count, burst`);
+  for (let i = (e.trail || []).length; i > 0; i--) {
+    const tt = t - i * .055, a = state(e, tt), b = state(e, t), la = loop(e, tt), lb = loop(e, t);
+    if (Math.hypot(a.x - b.x, a.y + la.dy - b.y - lb.dy) + Math.abs(a.size - b.size) > 6 || Math.abs(a.p - b.p) > .05) drawShape(g, e, tt, col(e.trail[i - 1]));
+  }
+  drawShape(g, e, t);
+}
+
+// ---------- shots ----------
+function shake(sh, t) {
+  let x = 0, y = 0;
+  for (const e of sh.els) {
+    const at = e.enter?.type === 'slam' ? (e.enter.t || 0) + .13 : e.enter?.type === 'drop' ? (e.enter.t || 0) + .26 : null;
+    if (at === null || t < at || t > at + .25) continue;
+    const k = 16 * Math.exp(-(t - at) * 18); x += k * Math.sin(t * 190); y += k * Math.cos(t * 150);
+  }
+  return [x, y];
+}
+function drawShot(g, sh, t, opt = {}) {
+  if (!opt.noBg) { g.fillStyle = opt.bg || col(sh.bg || 'paper'); g.fillRect(0, 0, W, H); }
+  g.save();
+  const [dx, dy] = shake(sh, t), z = 1 + (sh.push || 0) * EASE.inout(clamp(t / sh.dur));
+  g.translate(W / 2 + dx, H / 2 + dy); g.scale(z, z); g.translate(-W / 2, -H / 2);
+  for (const e of sh.els) {
+    if (opt.only && e.id !== opt.only) continue;
+    if (opt.skip && opt.skip.has(e.id)) continue;
+    drawElement(g, e, t, opt.hidden?.get(e.id));
+  }
+  g.restore();
+}
+
+// ---------- transitions: A is the shot that ends, B the one that begins ----------
+const buffers = [];
+function buffer(i) { if (!buffers[i]) { const c = document.createElement('canvas'); c.width = W; c.height = H; buffers[i] = [c, c.getContext('2d')]; } const [c, g] = buffers[i]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); return [c, g]; }
+const find = (sh, id) => sh.els.find((e) => e.id === id) || die(`shot ${sh.id} has no element "${id}"`);
+// where an element (or one letter of a text) is, for the transitions that start from it
+function place(sh, ref, t) {
+  const [id, n] = String(ref).split('.'), e = find(sh, id), s = state(e, t), lo = loop(e, t);
+  if (e.kind === 'text') {
+    const L = layout(e), c = L.chars[+(n || 0)] || die(`"${ref}": no such letter`);
+    return { x: s.x + c.x * s.size, y: s.y + c.y * s.size, size: L.size * .42 * s.size, shape: 'glyph:' + c.ch, gsize: L.size / 300 * 100 / .92, rgb: c.hot ? col(e.accent || 'hot') : s.rgb, e, id, n: c.n, letter: true, sx: s.sx, sy: s.sy, rot: s.rot };
+  }
+  return { x: s.x + lo.dx, y: s.y + lo.dy, size: s.size * lo.k, shape: s.shape, gsize: s.size * lo.k, rgb: s.rgb, e, id, sx: s.sx, sy: s.sy, rot: s.rot + lo.rot };
+}
+function hideOf(p) { return p.letter ? { hidden: new Map([[p.id, new Set([p.n])]]) } : { skip: new Set([p.id]) }; }
+function shapeAt(g, x, y, list, size, sx = 1, sy = 1, rot = 0) { g.save(); g.translate(x, y); g.rotate(rot * Math.PI / 180); g.scale(sx, sy); fill(g, list, size / 100); g.restore(); }
+
+// Elements of B that are born from something in A ("src", or the same id): they travel and change shape.
+function links(A, B) {
+  return B.els.map((e) => {
+    const ref = e.src || (e.kind === 'shape' && A.els.some((a) => a.id === e.id && a.kind === 'shape') ? e.id : null);
+    return ref && e.kind === 'shape' ? [ref, e] : null;
+  }).filter(Boolean);
+}
+function travel(g, A, B, ta, t, p, list) {
+  for (const [ref, e] of list) {
+    const a = place(A, ref, ta), b = state(e, t), q = EASE.antic(p), m = EASE.inout(clamp(p * 1.15 - .05));
+    const lift = -Math.sin(Math.PI * clamp(p)) * Math.min(260, Math.abs(b.x - a.x) * .35 + 60);
+    const x = lerp(a.x, b.x, q), y = lerp(a.y, b.y, q) + lift, sq = spring((p - .85) * .5, .16) * (p > .85 ? 1 : 0);
+    g.fillStyle = mix(a.rgb, b.rgb, clamp(p * 2 - .5));
+    shapeAt(g, x, y, morph(a.shape, b.shape, m), lerp(a.gsize, b.size, EASE.inout(p)), lerp(a.sx, b.sx, q) * (1 + sq), lerp(a.sy, b.sy, q) * (1 - sq), lerp(a.rot, b.rot, m));
+  }
+}
+function wave(g, x, y, r, color) { if (r <= 0) return; g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+const far = (x, y) => Math.max(Math.hypot(x, y), Math.hypot(W - x, y), Math.hypot(x, H - y), Math.hypot(W - x, H - y)) + 10;
+
+const TRANS = {
+  // persistent elements travel and reshape; the new background grows out of the first of them
+  morph(g, A, B, ta, t, p, o) {
+    const list = links(A, B), used = new Set(list.map(([r]) => r.split('.')[0]));
+    const bgA = col(A.bg), bgB = col(B.bg);
+    const hidden = new Map(); for (const [r] of list) { const a = place(A, r, ta); if (a.letter) (hidden.get(a.id) || hidden.set(a.id, new Set()).get(a.id)).add(a.n); else hidden.set(a.id, 'all'); }
+    const skip = new Set([...hidden].filter(([, v]) => v === 'all').map(([k]) => k)); hidden.forEach((v, k) => v === 'all' && hidden.delete(k));
+    g.fillStyle = bgA; g.fillRect(0, 0, W, H);
+    const c = list.length ? state(list[0][1], t) : { x: o.x ?? 540, y: o.y ?? 960 };
+    if (bgA !== bgB) wave(g, c.x, c.y, far(c.x, c.y) * EASE.inout(clamp((p - .2) / .7)), bgB);
+    const out = { ...A, els: A.els.map((e) => used.has(e.id) && !hidden.has(e.id) ? e : ({ ...e, exit: e.exit && e.exit.t < ta - 1 ? e.exit : { type: o.exit || 'pop', t: A.dur } })) };
+    drawShot(g, out, ta, { noBg: true, skip, hidden });
+    drawShot(g, B, t, { noBg: true, skip: p < 1 ? new Set(list.map(([, e]) => e.id)) : null });
+    if (p < 1) travel(g, A, B, ta, t, p, list);
+  },
+  // a letter or shape breaks away and becomes an object of the next shot, the rest falls off the screen
+  take(g, A, B, ta, t, p, o) { TRANS.morph(g, A, B, ta, t, p, { exit: 'fall', ...o }); },
+  // one element of A grows until it is the next background
+  flood(g, A, B, ta, t, p, o) {
+    const a = place(A, o.src, ta), q = EASE.antic(clamp(p / .72)), rgb = col(B.bg);
+    drawShot(g, A, ta, hideOf(a));
+    if (p >= .72) { drawShot(g, B, t); return; }
+    g.fillStyle = mix(a.rgb, rgb, clamp(q * 3));
+    // the outline rounds into a circle while it grows, so no hole or notch is left at the edges
+    const grow = lerp(a.gsize, far(a.x, a.y) * 1.02, Math.max(0, q));
+    shapeAt(g, a.x, a.y, morph(a.shape, 'circle', EASE.inout(clamp(q * 1.6 - .1))), grow * (q < 0 ? 1 + q * 1.4 : 1), a.sx, a.sy, a.rot);
+    drawShot(g, B, t, { noBg: true });
+  },
+  // the camera dives into the hole of a letter or shape; the next scene is inside it
+  through(g, A, B, ta, t, p, o) {
+    const a = place(A, o.src, ta), q = EASE.in(p), z = Math.exp(Math.log(o.zoom || 26) * q), r = (o.hole || a.size * .34) * z;
+    const cx = lerp(a.x, W / 2, EASE.inout(p)), cy = lerp(a.y, H / 2, EASE.inout(p));
+    const [ca, ga] = buffer(0); drawShot(ga, A, ta);
+    g.fillStyle = col(A.bg); g.fillRect(0, 0, W, H);
+    g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-a.x, -a.y); g.drawImage(ca, 0, 0); g.restore();
+    g.save(); g.beginPath(); g.arc(cx, cy, p >= .999 ? 3000 : r, 0, 7); g.clip();
+    const k = lerp(.45, 1, EASE.out(p)); g.fillStyle = col(B.bg); g.fillRect(0, 0, W, H); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy); drawShot(g, B, t, { noBg: true }); g.restore();
+  },
+  // everything is pressed into a line; the line opens into the next background
+  squash(g, A, B, ta, t, p, o) {
+    const y = o.y ?? 960, th = o.thick || 26;
+    if (p < .42) {
+      const q = EASE.antic(p / .42), k = Math.max(.012, 1 - q);
+      g.fillStyle = col(A.bg); g.fillRect(0, 0, W, H);
+      g.save(); g.translate(540, y); g.scale(1 + .22 * clamp(q), k); g.translate(-540, -y); drawShot(g, A, ta, { noBg: true }); g.restore();
+      if (q > .75) { g.fillStyle = col(B.bg); const w = W * clamp((q - .75) * 4); g.fillRect(540 - w / 2, y - th / 2, w, th); }
+      return;
+    }
+    const q = EASE.inout((p - .42) / .58), h = lerp(th, 2 * Math.max(y, H - y) + 4, q);
+    g.fillStyle = col(A.bg); g.fillRect(0, 0, W, H); g.fillStyle = col(B.bg); g.fillRect(0, y - h / 2, W, h);
+    g.save(); g.beginPath(); g.rect(0, y - h / 2, W, h); g.clip(); drawShot(g, B, t, { noBg: true }); g.restore();
+  },
+  // the whole screen shrinks into an object of the next shot
+  shrink(g, A, B, ta, t, p, o) {
+    const b = state(find(B, o.to), t), q = EASE.antic(p);
+    const [ca, ga] = buffer(0); drawShot(ga, A, ta);
+    drawShot(g, B, t, { skip: new Set([o.to]) });
+    if (p >= 1) { drawShot(g, B, t, { noBg: true, only: o.to }); return; }
+    const x = lerp(540, b.x, q), y = lerp(960, b.y, q), k = lerp(1, b.size / 540, q);
+    const full = 'path:' + box(-100, -178, 200, 356);
+    const m = EASE.inout(clamp(p * 1.3 - .1)), size = lerp(540, b.size, q), list = morph(full, b.shape, m);
+    g.save(); g.translate(x, y); g.beginPath();
+    for (const c of list) { c.forEach((pt, i) => g[i ? 'lineTo' : 'moveTo'](pt[0] * size / 100, pt[1] * size / 100)); g.closePath(); }
+    g.clip('evenodd'); g.scale(k, k); g.drawImage(ca, -540, -960); g.restore();
+    // its own colour floods back from the centre
+    g.save(); g.translate(x, y); g.beginPath();
+    for (const c of list) { c.forEach((pt, i) => g[i ? 'lineTo' : 'moveTo'](pt[0] * size / 100, pt[1] * size / 100)); g.closePath(); }
+    g.clip('evenodd'); wave(g, 0, 0, size * 1.9 * EASE.in(clamp((p - .45) / .55)), b.rgb); g.restore();
+  },
+  // a ball rolls across the screen and the next scene is painted behind it
+  roll(g, A, B, ta, t, p, o) {
+    const r = o.r || 170, y = o.y ?? 1360, q = EASE.inout(p), x = lerp(-r * 1.2, W + r * 1.2, q);
+    drawShot(g, A, ta);
+    g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(x, 0); g.lineTo(x, H); g.lineTo(0, H); g.clip(); drawShot(g, B, t); g.restore();
+    if (p >= 1) return;
+    const color = col(o.color || 'hot'); g.fillStyle = col(o.color || 'hot'); g.fillRect(x - 14, 0, 28, H);
+    g.save(); g.translate(x, y - Math.abs(Math.sin(q * Math.PI * 3)) * 220); g.rotate(x / r);
+    g.fillStyle = color; shapeAt(g, 0, 0, contours('circle'), r); g.fillStyle = col(B.bg); shapeAt(g, r * .45, 0, contours('circle'), r * .24); g.restore();
+  },
+  // the screen turns over like a card; the next scene is its back
+  flip(g, A, B, ta, t, p) {
+    const q = EASE.antic(p), ang = q * Math.PI, c = Math.cos(ang), front = c >= 0;
+    const [ci, gi] = buffer(0); drawShot(gi, front ? A : B, front ? ta : t);
+    g.fillStyle = PAL.ink; g.fillRect(0, 0, W, H);
+    const shrink = 1 - .22 * Math.sin(Math.PI * clamp(p)), step = 6, w = Math.max(2, W * Math.abs(c) * shrink);
+    for (let x = 0; x < W; x += step) {
+      const u = x / W - .5, per = 1 + u * Math.sin(ang) * (front ? .35 : -.35);
+      const h = H * shrink * per;
+      g.drawImage(ci, x, 0, step, H, 540 + u * w - 0.5, 960 - h / 2, w * step / W + 1.5, h);
+    }
+  },
+  // the picture flies apart into dots, and the dots gather into the next one
+  shatter(g, A, B, ta, t, p, o) {
+    const pts = particles(A, B, o);
+    g.fillStyle = col(A.bg); g.fillRect(0, 0, W, H);
+    const c = [o.x ?? 540, o.y ?? 960];
+    if (A.bg !== B.bg) wave(g, c[0], c[1], far(c[0], c[1]) * EASE.inout(clamp((p - .25) / .6)), col(B.bg));
+    if (p >= .93) { drawShot(g, B, t); return; }
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = pts[i], q = EASE.antic(clamp(p * 1.35 - hash(i) * .3)), bend = (hash(i + 3) - .5) * 520 * Math.sin(Math.PI * clamp(q));
+      g.fillStyle = q < .5 ? a[2] : b[2]; g.beginPath(); g.arc(lerp(a[0], b[0], q) + bend, lerp(a[1], b[1], q) + bend * .4, 11 + 8 * Math.sin(Math.PI * clamp(q)) * hash(i + 1), 0, 7); g.fill();
+    }
+  },
+};
+const dust = new Map();
+function dots(sh, t) {
+  const [c, g] = buffer(2); drawShot(g, sh, t, { noBg: true });
+  const d = g.getImageData(0, 0, W, H).data, out = [], step = 15;
+  for (let y = step / 2 | 0; y < H; y += step) for (let x = step / 2 | 0; x < W; x += step) {
+    const i = (y * W + x) * 4; if (d[i + 3] < 140) continue;
+    const rgb = [d[i], d[i + 1], d[i + 2]];
+    const near = Object.values(PAL).map((h) => [h, rgb.reduce((s, v, k) => s + (v - parseInt(h.slice(1 + k * 2, 3 + k * 2), 16)) ** 2, 0)]).sort((a, b) => a[1] - b[1])[0][0];
+    out.push([x, y, near]);
+  }
+  return out;
+}
+function particles(A, B, o) {
+  const k = A.id + '>' + B.id;
+  if (!dust.has(k)) {
+    const a = dots(A, A.dur), b = dots(B, B.in ? B.in.dur : 0);
+    if (!a.length || !b.length) die(`shatter ${k}: nothing to break or to build`);
+    const n = Math.min(1600, Math.max(a.length, b.length)), order = (l) => l.slice().sort((p, q) => (p[0] + hash(p[0] + p[1]) * 260) - (q[0] + hash(q[0] + q[1]) * 260));
+    const u = order(a), v = order(b);
+    dust.set(k, [...Array(n)].map((_, i) => [u[Math.floor(i / n * u.length)], v[Math.floor(i / n * v.length)]]));
+  }
+  return dust.get(k);
+}
+
+// ---------- film ----------
+const index = (n) => { let i = SHOTS.findIndex((s) => n < Math.round((s.start + s.dur) * FPS)); return i < 0 ? SHOTS.length - 1 : i; };
+function frame(g, i, t) {
+  const sh = SHOTS[i];
+  const tin = sh.in;
+  if (tin && i > 0 && t < tin.dur) {
+    const A = SHOTS[i - 1];
+    return (TRANS[tin.type] || die(`unknown transition "${tin.type}"; use ${Object.keys(TRANS).join(', ')}`))(g, A, sh, A.dur + t, t, clamp(t / tin.dur), tin);
+  }
+  const out = sh.out;  // last shot: turns back into the first frame, so the film loops
+  if (out && t > sh.dur - out.dur) {
+    const B = SHOTS[0], p = clamp((t - (sh.dur - out.dur)) / (out.dur - 1 / FPS));
+    if (p >= 1) return drawShot(g, B, 0);
+    return TRANS[out.type](g, sh, B, t, 0, p, out);
+  }
+  drawShot(g, sh, t);
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+window.TOTAL = SHOTS.reduce((s, x) => s + x.frames, 0);
+window.grab = (n, quality = .92, label = '') => {
+  const i = index(n), t = n / FPS - SHOTS[i].start;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  const [tmp, g] = buffer(3);
+  for (let k = 0; k < SUB; k++) {  // motion blur: average of sub-frames across the shutter
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    frame(g, i, Math.max(0, t + (k / SUB - .5) * SHUTTER / FPS));
+    ctx.globalAlpha = 1 / (k + 1); ctx.drawImage(tmp, 0, 0);
+  }
+  ctx.globalAlpha = 1;
+  if (label) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 420, 70); ctx.fillStyle = '#ff0'; ctx.font = '48px monospace'; ctx.fillText(label, 14, 52); }
+  return canvas.toDataURL('image/jpeg', quality);
+};
+Promise.all([document.fonts.load('100px Display', 'A'), document.fonts.load('100px Italic', 'A')]).then((f) => { if (f.some((x) => !x.length)) die('font missing'); window.READY = true; });
+</script></body></html>

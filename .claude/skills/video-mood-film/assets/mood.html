@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+@font-face{font-family:Pop;src:url(fonts/Poppins-Bold.ttf)}
+*{margin:0}body{background:#000}#c{width:1080px;height:1920px;display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script type="module">
+// Mood-film engine: one camera that never cuts, a painted wet night, almost no words. grab(n) depends only on n.
+// x right, y up, z along the road. The kerb side is +x. Everything the film needs comes from production.json (film.world, film.camera).
+import * as THREE from 'three';
+const W=1080,H=1920,FPS=30,F=window.FILM,Q=F.world,V=THREE.Vector3,TAU=Math.PI*2;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a||1e-6));return t*t*(3-2*t)};
+await document.fonts.load('80px Pop');
+const TOTAL=F.shots.reduce((a,s)=>a+s.frames,0),LEN=TOTAL/FPS;
+/* [[t,v],...] -> smooth value, velocity kept through the keys (monotone cubic) */
+function track(k,t){if(t<=k[0][0])return k[0][1];const n=k.length-1;if(t>=k[n][0])return k[n][1];let i=0;while(t>k[i+1][0])i++;
+ const d=j=>(k[j+1][1]-k[j][1])/(k[j+1][0]-k[j][0]),m=j=>{if(j===0)return d(0);if(j===n)return d(n-1);const a=d(j-1),b=d(j);return a*b<=0?0:2*a*b/(a+b)};
+ const h=k[i+1][0]-k[i][0],u=(t-k[i][0])/h,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*k[i][1]+(u3-2*u2+u)*h*m(i)+(3*u2-2*u3)*k[i+1][1]+(u3-u2)*h*m(i+1)}
+const gl=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});gl.setSize(W,H,false);gl.outputColorSpace=THREE.LinearSRGBColorSpace;gl.autoClear=true;
+const U=v=>({value:v}),col=h=>new THREE.Color().setStyle(h,THREE.LinearSRGBColorSpace);
+const P={sky:'#0b0d22',low:'#4a1f52',shade:'#1c2150',moon:'#7f8fe0',lamp:'#ffb35c',ink:'#07081a',stroke:'#8e7be8',...(F.palette||{})};
+const G={uT:U(0),uExp:U(1),uBus:U(new V()),uHead:U(1),uPhone:U(new V(0,-50,0)),uPhoneK:U(0),uOut:U(new THREE.Vector2(...(Q.city_out||[1e6,1e6+1]))),uSky:U(col(P.sky)),uLow:U(col(P.low)),uShade:U(col(P.shade)),uMoon:U(col(P.moon)),uLamp:U(col(P.lamp)),
+ uHome:U(new V(...(Q.home?.window||[0,-90,0]))),uHomeK:U(0),uMirror:U(null),uRes:U(new THREE.Vector2(W,H)),uGap:U(Q.lamps??22)};
+const HASH=`float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}`;
+const VERT=`varying vec3 vW,vN;void main(){vec4 p=vec4(position,1.);vec3 n=normal;
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+#endif
+vec4 w=modelMatrix*p;vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`;
+/* kinds: 0 painted thing, 1 road and pavement (mirrors), 2 building with windows, 3 pure light, 4 inside of the vehicle, 5 flat silhouette */
+const FRAG=HASH+`uniform float uT,uExp,uHead,uPhoneK,uKind,uGlow,uHomeK,uGap,uFlip;uniform vec2 uOut,uRes;uniform vec3 uColor,uBus,uPhone,uSky,uLow,uShade,uMoon,uLamp,uHome;uniform sampler2D uMirror;varying vec3 vW,vN;
+float band3(float x){return smoothstep(.02,.1,x)*.38+smoothstep(.3,.38,x)*.34+smoothstep(.68,.74,x)*.28;}
+void main(){vec3 w=vW;w.y*=uFlip;vec3 n=normalize(vN);n.y*=uFlip;if(!gl_FrontFacing)n=-n;float dist=distance(cameraPosition,vW);
+ if(uKind>2.5&&uKind<3.5){gl_FragColor=vec4(uColor*uGlow,1.);return;}
+ if(uKind>4.5){if(w.y<uGlow)discard;gl_FragColor=vec4(uColor*uExp,1.);return;}
+ float brush=vn(vec2(w.x+w.z,w.y)*vec2(2.2,9.))*.6+vn((w.xz+w.y)*vec2(7.,3.))*.4;
+ vec3 c=uColor;float glow=0.;
+ if(uKind>1.5&&uKind<2.5){bool side=abs(n.x)>.5;vec2 q=vec2(side?w.z:w.x,w.y);vec2 cell=vec2(1.7,2.7),id=floor(q/cell),f=fract(q/cell);float b=hash(floor(vec2(w.x*.02+9.,w.z*.09))+id*.013),h=hash(id+floor(w.x/9.)*7.3);
+  float pane=step(.24,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.8)*step(1.,id.y)*step(abs(n.y),.5);
+  float off=mix(uOut.x,uOut.y,hash(id*1.7+floor(w.x/9.)*3.1+4.));float lit=step(.52,h)*(1.-step(off,uT));
+  float near=smoothstep(3.2,2.2,distance(w,uHome));pane*=1.-near;lit*=1.-near;
+  vec3 lamp=mix(vec3(1.,.72,.36),vec3(.98,.5,.62),step(.86,hash(id+2.)));lamp=mix(lamp,vec3(.55,.78,1.),step(.93,hash(id+5.)));
+  c=mix(c*(.8+.4*brush),mix(vec3(.06,.07,.18),lamp*(.8+.35*hash(id+8.)),lit),pane);glow=pane*lit;}
+ float md=clamp(dot(n,normalize(vec3(-.55,.7,-.35)))*.5+.5+(brush-.5)*.22,0.,1.);
+ vec3 light=mix(uShade,uMoon*.62,band3(md));
+ float k=floor(w.z/uGap+.5);for(int i=-1;i<=1;i++){float z=(k+float(i))*uGap,sx=mod(k+float(i),2.)<.5?4.4:-4.4;vec3 L=vec3(sx,5.4,z)-w;float d=length(L);float a=max(0.,dot(n,L/d)*.6+.4)*exp(-d*d*.028)*1.5;light+=uLamp*(floor(a*5.+brush*.8)/5.);}
+ vec3 bl=w-uBus;float ahead=bl.z-5.;float cone=smoothstep(0.,1.5,ahead)*exp(-ahead*.11)*smoothstep(1.+ahead*.32,.4+ahead*.12,abs(bl.x))*uHead;light+=vec3(1.,.86,.55)*cone*1.3*(w.y<4.?1.:0.);
+ float inside=uKind>3.5&&uKind<4.5?1.:0.;light=mix(light,vec3(1.,.82,.52)*(.42+.62*band3(clamp(dot(n,normalize(vec3(.2,1.,.25)))*.5+.55+(brush-.5)*.2,0.,1.))),inside);
+ vec3 pl=uPhone-w;float pd=length(pl);light+=vec3(.55,.8,1.)*uPhoneK*floor((max(0.,dot(n,pl/pd))*.8+.2)*exp(-pd*pd*5.)*5.+.5)/5.*.8;
+ vec3 hl=uHome-w;float hd=length(hl);light+=vec3(1.,.72,.36)*uHomeK*(max(0.,dot(n,hl/hd))*.7+.3)*exp(-hd*.42)*1.3;
+ vec3 o=mix(c*light*1.35,c,glow);
+ if(uKind>.5&&uKind<1.5){vec2 uv=gl_FragCoord.xy/uRes;float rip=vn(w.xz*vec2(3.,1.2)+uT*vec2(.3,2.))-.5;float wet=smoothstep(.32,.62,vn(w.xz*vec2(.55,.22)+3.));
+  vec3 m=texture2D(uMirror,uv+vec2(rip*.018,rip*.03)).rgb*.6+texture2D(uMirror,uv+vec2(-rip*.012,rip*.055+.012)).rgb*.4;float fr=.35+.6*pow(1.-clamp(normalize(cameraPosition-vW).y,0.,1.),2.);
+  o=o*(1.-.35*wet)+m*fr*(.35+.65*wet);
+  float mid=smoothstep(.09,.06,abs(w.x))*step(.45,fract(w.z/5.))*step(abs(w.x),4.);o=mix(o,vec3(.62,.62,.9)*(light+.25),mid*.75);}
+ float fog=1.-exp(-dist*.0125);vec3 far=mix(uLow,uSky,smoothstep(-2.,26.,w.y));o=mix(o,far,fog*(1.-glow*.75));
+ gl_FragColor=vec4(o*uExp,1.);}`;
+const mats=[];
+function mat(kind,color,glow=1){const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,side:THREE.DoubleSide,uniforms:{...G,uKind:U(kind),uColor:U(col(color)),uGlow:U(glow),uFlip:FLIP}});mats.push(m);return m}
+const FLIP=U(1);
+const scene=new THREE.Scene(),root=new THREE.Group(),ground=new THREE.Group();scene.add(root,ground);
+const mesh=(g,m,x=0,y=0,z=0,to=root)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.frustumCulled=false;to.add(q);return q},box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),ball=(r,sx=1,sy=1,sz=1)=>new THREE.SphereGeometry(r,28,20).scale(sx,sy,sz),rod=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,16);
+const rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(Q.seed??7);
+
+// ---------------------------------------------------------------- street and city
+const [Z0,Z1]=Q.length||[-120,330];
+{const road=mat(1,'#39406e'),kerb=mat(1,'#5a5c8c');mesh(box(8,.02,Z1-Z0),road,0,-.01,(Z0+Z1)/2,ground);for(const s of[-1,1])mesh(box(5,.16,Z1-Z0),kerb,s*6.5,.06,(Z0+Z1)/2,ground);
+ mesh(box(400,.02,500),mat(1,'#262b52'),0,-.12,(Z0+Z1)/2,ground);
+ const wall=['#4b4f8f','#6b4a86','#3c5a92','#7a4f78','#46538a'],home=Q.home?.window;
+ for(const s of[-1,1])for(let row=0;row<4;row++){let z=Z0;while(z<Z1){const w=7+rnd()*8,h=(row?12:7)+rnd()*(row?22+row*7:7),x=s*(12.5+row*15+rnd()*3*(row?1:0));if(!(home&&row===0&&s>0&&z-1<home[2]+5&&z+w+1>home[2]-5))mesh(box(row?10:8,h,w-.5),mat(2,wall[Math.floor(rnd()*5)]),x,h/2,z+w/2);z+=w}}
+ const post=mat(0,'#2c2f5c'),bulb=mat(3,'#ffd79a',1.25);for(let k=Math.ceil(Z0/G.uGap.value);k*G.uGap.value<Z1;k++){const z=k*G.uGap.value,s=(((k%2)+2)%2)<.5?1:-1;mesh(rod(.07,.1,5.6),post,s*5.2,2.8,z);mesh(box(1,.08,.12),post,s*4.8,5.6,z);mesh(ball(.17,1.4,.6,1),bulb,s*4.4,5.5,z)}
+}
+// ---------------------------------------------------------------- the house with the one window
+let home=null;const home0={};
+if(Q.home){const [x,y,z]=Q.home.window,g=new THREE.Group();root.add(g);const wall=mat(0,'#7a5a86'),trim=mat(0,'#c9a9b8');
+ mesh(box(8,8.4,9),wall,x+4,4.2,z,g);const roof=mesh(new THREE.CylinderGeometry(.1,5.6,3,4).rotateY(Math.PI/4).scale(1.15,1,1.25),mat(0,'#4a2f5c'),x+4,9.9,z,g);
+ for(const [dy,dz] of[[0,-3],[-3.1,2.6]]){mesh(box(.12,1.7,1.3),trim,x-.03,y+dy,z+dz,g);mesh(box(.14,1.45,1.05),mat(5,'#141735',-99),x-.04,y+dy,z+dz,g)}
+ mesh(box(.12,2.3,1.2),mat(0,'#a3485a'),x-.05,1.25,z,g);mesh(ball(.05),mat(3,'#ffd79a',.7),x-.15,1.2,z+.42,g);mesh(box(.9,.16,1.8),trim,x-.4,.1,z,g);
+ mesh(box(.12,2.1,2.3),trim,x-.05,y,z,g);const pane=mat(3,'#ffc46a',1);mesh(box(.06,1.8,2),pane,x-.1,y,z,g);
+ const dark=mat(5,'#3a1a30',y-.98),who=new THREE.Group();g.add(who);who.position.set(x-.16,y-.9,z);
+ const flat=(geo,a,b)=>{const q=new THREE.Mesh(geo,dark);q.position.set(0,a,b);q.scale.x=.02;q.frustumCulled=false;who.add(q)};flat(ball(.22,1,1.12,.92),1.02,0);flat(ball(.1),1.3,.1);flat(ball(.09,1,1.4,1),.78,0);flat(ball(.5,1,.62,1.05),.44,0);flat(box(1,.9,.96),0,0);
+ const cur=mat(0,'#c8566a');home0.cur=cur;const L=mesh(box(.05,1.86,1),cur,x-.2,y,z-.8,g),R=mesh(box(.05,1.86,1),cur,x-.2,y,z+.8,g);
+ for(const b of[[2.02,.06,0,0],[.06,1.8,0,1]])mesh(b[3]?box(.07,1.8,.05):box(.07,.05,2),trim,x-.17,y+(b[3]?0:.28),z,g);
+ mesh(box(.3,.12,2.5),trim,x-.2,y-1.08,z,g);home={pane,who,L,R,y:y-.9,z,dark}}
+
+// ---------------------------------------------------------------- vehicles: bus, or car
+function bus(){const g=new THREE.Group(),b=mat(0,'#e2566e'),cream=mat(0,'#f0d9b8'),inside=mat(4,'#b9796a'),seat=mat(4,'#3f58a8'),rail=mat(4,'#f0c060'),dark=mat(0,'#1c1e3c');
+ mesh(box(2.5,1,10),b,0,.85,0,g);mesh(box(2.52,.14,10.02),cream,0,1.36,0,g);mesh(box(2.5,.62,10),b,0,2.78,0,g);mesh(box(2.3,.14,9.6),cream,0,3.14,0,g);mesh(box(2.52,.08,10.02),cream,0,2.46,0,g);
+ for(const s of[-1,1])for(let i=0;i<=6;i++)mesh(box(.07,1.1,.16),b,s*1.22,1.92,-4.9+i*1.633,g);
+ mesh(box(2.3,.06,9.8),inside,0,1.0,0,g);mesh(box(2.3,.04,9.8),inside,0,2.47,0,g);mesh(box(.2,.05,9),mat(3,'#ffe9b8',1.15),0,2.43,0,g);
+ for(let i=0;i<6;i++)for(const s of[-1,1]){const z=-3.7+i*1.45;if(s>0&&i===5)continue;mesh(box(.86,.14,.5),seat,s*.72,1.32,z,g);mesh(box(.86,.78,.13),seat,s*.72,1.72,z-.3,g);mesh(rod(.025,.025,1.4),rail,s*.27,1.75,z-.3,g)}
+ for(const s of[-1,1])mesh(box(.08,1.1,.1),b,s*1.2,1.92,4.95,g);
+ for(const s of[-1,1])for(const z of[-3.1,3.1]){mesh(rod(.5,.5,.3).rotateZ(Math.PI/2),dark,s*1.13,.5,z,g);mesh(rod(.24,.24,.34).rotateZ(Math.PI/2),cream,s*1.13,.5,z,g)}
+ const head=mat(3,'#ffe6a6',1.35),lamps=[-1,1].map(s=>mesh(rod(.2,.2,.1).rotateX(Math.PI/2),head,s*.85,.82,5.04,g));for(const s of[-1,1])mesh(box(.34,.2,.06),mat(3,'#ff3b4e',1.1),s*.95,.9,-5.03,g);
+ const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#14121c';x.fillRect(0,0,512,96);x.fillStyle='#ffc24a';x.font='66px Pop';x.textAlign='center';x.fillText(Q.sign||'LAST BUS',256,72);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.36),new THREE.ShaderMaterial({uniforms:{m:U(new THREE.CanvasTexture(c)),uExp:G.uExp},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D m;uniform float uExp;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(m,u).rgb*max(.0,uExp),1.);}',side:THREE.DoubleSide}));sign.position.set(0,2.78,5.03);g.add(sign);
+ mesh(box(2.3,.1,.14),dark,0,.42,5.02,g);const door=new THREE.Group();g.add(door);door.position.set(1.27,1.5,4);for(const s of[-1,0,1])mesh(box(.05,1.95,.08),cream,0,0,s*.44,door);for(const y of[-.93,-.35,.93])mesh(box(.05,.1,.95),cream,0,y,0,door);mesh(box(.03,.55,.9),cream,0,-.65,0,door);
+ const driver=person({coat:'#3f58a8',hair:'#2a2038',inside:true});driver.g.position.set(-.65,1.05,4);driver.sit(1);g.add(driver.g);
+ return{g,door,head}}
+function car(){const g=new THREE.Group(),b=mat(0,'#4fb0b8'),inside=mat(4,'#a0604f'),dark=mat(0,'#1c1e3c');mesh(box(1.8,.6,4.4),b,0,.65,0,g);mesh(box(1.6,.08,2),b,0,1.5,-.2,g);for(const s of[-1,1])for(const z of[-1.1,.75])mesh(box(.06,.6,.08),b,s*.75,1.2,z,g);
+ mesh(box(1.6,.05,2),inside,0,.95,-.2,g);for(const s of[-1,1]){mesh(box(.6,.6,.12),inside,s*.4,1.2,-.7,g);for(const z of[-1.4,1.4])mesh(rod(.36,.36,.24).rotateZ(Math.PI/2),dark,s*.85,.36,z,g)}
+ const head=mat(3,'#ffe6a6',1.35);for(const s of[-1,1]){mesh(rod(.15,.15,.08).rotateX(Math.PI/2),head,s*.62,.7,2.23,g);mesh(box(.3,.14,.05),mat(3,'#ff3b4e',1.1),s*.62,.72,-2.22,g)}return{g,door:null,head}}
+
+// ---------------------------------------------------------------- people: a coat, a scarf, a face that can close its eyes and smile
+function person({coat='#e8b04a',hair='#3a2140',scarf='#d8475c',skin='#e9b08e',inside=false}={}){const k=inside?4:0,g=new THREE.Group(),M=c=>mat(k,c),body=new THREE.Group();g.add(body);const C=M(coat),S=M(skin),Hr=M(hair),D=M('#2a2348');
+ const torso=mesh(new THREE.LatheGeometry([[0,0],[.27,0],[.25,.25],[.2,.5],[.19,.62],[.1,.7],[0,.72]].map(p=>new THREE.Vector2(...p)),24),C,0,.62,0,body);
+ const neck=mesh(new THREE.TorusGeometry(.105,.062,10,24).rotateX(Math.PI/2),M(scarf),0,1.36,0,body);mesh(box(.09,.34,.04),M(scarf),.06,1.2,.19,body).rotation.x=-.15;
+ const head=new THREE.Group();head.position.set(0,1.42,0);body.add(head);mesh(ball(.165,.95,1.1,.98),S,0,.16,0,head);mesh(ball(.178,1,1.05,1),Hr,0,.2,-.035,head);mesh(ball(.09),Hr,0,.36,-.12,head);mesh(ball(.028,1,.9,1.2),S,0,.14,.165,head);
+ for(const s of[-1,1]){mesh(ball(.12,.5,1.2,.7),Hr,s*.135,.16,.0,head);mesh(ball(.03,1,.6,.4),M('#e2796f'),s*.095,.1,.135,head)}
+ const face=mesh(ball(.158,.93,1.1,.98),S,0,.145,.018,head);face.position.z=.022;
+ const eyes=[-1,1].map(s=>{const e=mesh(ball(.021,.85,1.25,.5),D,s*.062,.165,.172,head),lid=mesh(new THREE.TorusGeometry(.024,.005,6,12,Math.PI).rotateZ(Math.PI),D,s*.062,.17,.176,head),brow=mesh(box(.05,.009,.01),Hr,s*.063,.225,.168,head);brow.rotation.z=-s*.12;return{e,lid,brow}});
+ const smile=mesh(new THREE.TorusGeometry(.04,.0065,6,16,Math.PI).rotateZ(Math.PI),M('#8c3044'),0,.09,.17,head),flat=mesh(box(.045,.009,.01),M('#8c3044'),0,.072,.172,head);
+ const limb=(x,y,l,r,m)=>{const a=new THREE.Group(),b=new THREE.Group();a.position.set(x,y,0);body.add(a);mesh(new THREE.CapsuleGeometry(r,l,6,12),m,0,-l/2,0,a);b.position.y=-l;a.add(b);mesh(new THREE.CapsuleGeometry(r*.9,l*.9,6,12),m,0,-l/2,0,b);return{a,b,l}};
+ const arms=[-1,1].map(s=>limb(s*.215,1.24,.27,.055,C)),legs=[-1,1].map(s=>limb(s*.09,.66,.3,.06,D));arms.forEach(q=>mesh(ball(.05),S,0,-q.l-.02,0,q.b));legs.forEach(q=>mesh(ball(.075,.9,.6,1.5),M('#c04a5c'),0,-q.l+.02,.04,q.b));
+ const phone=mesh(box(.085,.16,.012),mat(3,'#bfe4ff',1.1),0,1.12,.33,body);phone.rotation.x=-.5;
+ const q={g,body,head,phone,arms,legs,
+  mood(open,smileK){eyes.forEach(({e,lid})=>{e.visible=open>.3;e.scale.y=clamp(open);lid.visible=open<=.3});smile.visible=smileK>.05;smile.scale.set(.6+.5*smileK,clamp(smileK),1);flat.visible=smileK<=.05},
+  sit(){body.position.y=-.3;legs.forEach(l=>{l.a.rotation.x=-1.5;l.b.rotation.x=1.45});arms.forEach(a=>{a.a.rotation.x=-.5;a.b.rotation.x=-.9})},
+  stand(){body.position.y=.04;legs.forEach(l=>{l.a.rotation.x=0;l.b.rotation.x=0});arms.forEach((a,i)=>{a.a.rotation.set(0,0,i?.12:-.12);a.b.rotation.x=-.15})},
+  walk(ph,k){const s=Math.sin(ph);body.position.y=.04+.03*Math.abs(Math.cos(ph))*k;legs.forEach((l,i)=>{const d=i?1:-1;l.a.rotation.x=-.5*s*d*k;l.b.rotation.x=.7*Math.max(0,Math.cos(ph)*d)*k});arms.forEach((a,i)=>{a.a.rotation.x=.42*s*(i?1:-1)*k})},
+  hold(k){phone.visible=k>.02;if(k>0){const a=arms[1];a.a.rotation.set(lerp(a.a.rotation.x,-.75,k),0,lerp(a.a.rotation.z,-.25,k));a.b.rotation.x=lerp(a.b.rotation.x,-1.25,k);phone.position.set(.08,lerp(.95,1.2,k),.36)}}};
+ q.mood(1,0);q.hold(0);return q}
+
+const ride=Q.vehicle?(Q.vehicle.type==='car'?car():bus()):null;if(ride)root.add(ride.g);
+const rider=Q.rider?person({...Q.rider.look,inside:true}):null,walker=Q.rider?person(Q.rider.look):null;
+if(rider){ride.g.add(rider.g);rider.g.position.set(...(Q.rider.seat||[.78,.75,.65]));rider.sit()}
+if(walker)root.add(walker.g);
+
+// ---------------------------------------------------------------- the picture: mirror, colour, edges, paint, light, rain
+const rt=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,...o});
+const main=rt(W,H,{depthTexture:new THREE.DepthTexture(W,H),samples:0}),norm=rt(W,H),mirror=rt(W/2,H/2),b1=rt(W/4,H/4),b2=rt(W/4,H/4);G.uMirror.value=mirror.texture;
+const nmat=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:VERT,fragmentShader:'varying vec3 vW,vN;void main(){gl_FragColor=vec4(normalize(vN)*(gl_FrontFacing?1.:-1.)*.5+.5,distance(cameraPosition,vW));}'});
+const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),flatCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),post=new THREE.Scene();post.add(quad);quad.frustumCulled=false;
+const PV='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const blur=new THREE.ShaderMaterial({vertexShader:PV,uniforms:{m:U(null),d:U(new THREE.Vector2()),cut:U(0)},fragmentShader:'uniform sampler2D m;uniform vec2 d;uniform float cut;varying vec2 u;void main(){vec3 s=vec3(0.);float k=0.;for(int i=-9;i<=9;i++){float g=exp(-float(i*i)/32.);vec3 c=texture2D(m,u+d*float(i)).rgb;s+=max(vec3(0.),c-cut)*g;k+=g;}gl_FragColor=vec4(s/k,1.);}'});
+const paint=new THREE.ShaderMaterial({vertexShader:PV,uniforms:{m:U(null),nd:U(null),bl:U(null),uT:G.uT,uExp:G.uExp,uInk:U(col(P.ink)),uStroke:U(col(P.stroke)),uRain:U(1),uFlow:U(0)},fragmentShader:HASH+`uniform sampler2D m,nd,bl;uniform float uT,uExp,uRain,uFlow;uniform vec3 uInk,uStroke;varying vec2 u;
+ float edge(vec2 p,float r){vec2 e=r/vec2(1080.,1920.);vec4 a=texture2D(nd,p+vec2(e.x,0.)),b=texture2D(nd,p-vec2(e.x,0.)),c=texture2D(nd,p+vec2(0.,e.y)),d=texture2D(nd,p-vec2(0.,e.y)),o=texture2D(nd,p);
+  float z=max(1.,o.a);float dz=(abs(a.a+b.a-2.*o.a)+abs(c.a+d.a-2.*o.a))/z;float dn=distance(a.rgb,b.rgb)+distance(c.rgb,d.rgb);return max(smoothstep(.03,.09,dz),smoothstep(.5,.9,dn)*smoothstep(60.,12.,z));}
+ void main(){float beat=floor(uT*8.);vec2 px=u*vec2(1080.,1920.);
+  vec2 j=vec2(vn(px*.011+beat*7.1),vn(px*.011+beat*3.7+40.))-.5;vec2 p=u+j*vec2(7.,7.)/vec2(1080.,1920.);
+  vec2 dab=vec2(vn(px*vec2(.045,.012)+9.),vn(px*vec2(.012,.045)+70.))-.5;
+  vec3 c=texture2D(m,p+dab*9./vec2(1080.,1920.)).rgb;float l=dot(c,vec3(.3,.6,.1));
+  float e=edge(p,2.1),e2=edge(u-j*vec2(9.,9.)/vec2(1080.,1920.),1.4)*step(.45,vn(px*.02+beat));
+  c=mix(c,uInk*uExp,e*smoothstep(.1,.26,l)*.92);c=mix(c,uStroke*uExp*(.3+l*2.),e2*smoothstep(.24,.05,l)*.5);
+  c*=.9+.2*vn(px*vec2(.35,.03)+dab*6.);
+  c+=texture2D(bl,u).rgb*.75;
+  if(uRain>0.){for(int i=0;i<3;i++){float f=float(i),s=1.+f*.7;vec2 r=px*vec2(.012,.0016)*s+vec2(px.y*.0011*(1.+uFlow),uT*(3.4+f*1.3));vec2 id=floor(r);float h=hash(id+f*17.);vec2 q=fract(r);float a=step(.72,h)*smoothstep(.05,.0,abs(q.x-.5))*smoothstep(0.,.3,q.y)*smoothstep(1.,.5,q.y);c+=a*vec3(.5,.56,.9)*(.16+l*.5)*uRain*uExp;}}
+  float v=length((u-vec2(.5,.52))*vec2(.9,1.));c*=1.-.55*smoothstep(.42,.85,v);
+  c+=(hash(px+beat*13.)-.5)*.028*uExp;c=clamp(c,0.,1.4);c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.9);
+  gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.86)),1.);}`});
+function pass(m,to){quad.material=m;gl.setRenderTarget(to);gl.render(post,flatCam)}
+
+// ---------------------------------------------------------------- camera: keys hang on the world, the vehicle or the walker; one unbroken line through all of them
+const cam=new THREE.PerspectiveCamera(50,W/H,.05,600),KEYS=F.camera;
+const busZ=t=>track(Q.vehicle.z,t),walkP=t=>['x','z'].map((_,i)=>track(Q.rider.path.map(p=>[p[0],p[1+i]]),t));
+function anchor(on,t){if(on==='vehicle')return new V(Q.vehicle.x??1.6,0,busZ(t));if(on==='walker'){const [x,z]=walkP(t);return new V(x,.14,z)}return new V()}
+function shotCam(t){let i=0;while(i<KEYS.length-2&&t>=KEYS[i+1].t)i++;const a=j=>KEYS[clamp(j,0,KEYS.length-1)],at=(j,k)=>anchor(a(j).on,t).add(new V(...a(j)[k]));
+ const A=a(i),B=a(i+1),h=B.t-A.t,u=clamp((t-A.t)/h),u2=u*u,u3=u2*u;
+ const mix=k=>{const p0=at(i,k),p1=at(i+1,k),m=(j)=>{const L=a(j-1),R=a(j+1);if(L===R||a(j).stop)return new V();return at(j+1,k).sub(at(j-1,k)).multiplyScalar(h/(R.t-L.t)*.9)};
+  return p0.multiplyScalar(2*u3-3*u2+1).add(m(i).multiplyScalar(u3-2*u2+u)).add(p1.multiplyScalar(3*u2-2*u3)).add(m(i+1).multiplyScalar(u3-u2))};
+ const p=mix('p'),l=mix('look');p.x+=.02*Math.sin(t*1.7);p.y+=.018*Math.sin(t*2.3+1);cam.position.copy(p);cam.up.set(0,1,0);cam.lookAt(l);cam.fov=lerp(A.fov,B.fov,smooth(0,1,u));cam.updateProjectionMatrix()}
+
+// ---------------------------------------------------------------- one frame
+const screen=document.getElementById('c'),g=screen.getContext('2d');
+function set(t){const b8=Math.floor(t*12)/12;/* people and things move on twos-and-a-half, the camera on every frame */
+ G.uT.value=t;G.uExp.value=track(Q.exposure||[[0,1],[LEN,1]],t);
+ if(ride){let z=busZ(t);if(Q.vehicle.again&&t>=Q.vehicle.again[0])z=Q.vehicle.again[1]+(t-Q.vehicle.again[0])*(Q.vehicle.again[2]||0);const head=track(Q.vehicle.head||[[0,1]],t);ride.g.position.set(Q.vehicle.x??1.6,.02*Math.sin(b8*9),z);G.uBus.value.set(Q.vehicle.x??1.6,0,z);G.uHead.value=head*Math.max(.25,G.uExp.value);ride.head.uniforms.uGlow.value=1.35*head;
+  if(ride.door){const d=Q.vehicle.door?smooth(Q.vehicle.door[0],Q.vehicle.door[0]+.35,t)*(1-smooth(Q.vehicle.door[1],Q.vehicle.door[1]+.35,t)):0;ride.door.position.z=4-.9*d}}
+ if(rider){const R=Q.rider,off=R.leaves??1e9;rider.g.visible=t<off;walker.g.visible=t>=off;
+  const ph=(R.phone||[]).reduce((m,[a,b])=>Math.max(m,smooth(a,a+.3,t)*(1-smooth(b-.3,b,t))),0),up=track(R.up||[[0,0]],t),turn=track(R.turn||[[0,0]],t),open=track(R.eyes||[[0,1]],t),grin=track(R.smile||[[0,0]],t),blink=(t%3.1)<.12?0:1;
+  const q=t<off?rider:walker;q.mood(open*blink,grin);
+  if(t<off){rider.sit();rider.g.rotation.y=R.face??.95;rider.head.rotation.set(lerp(.05,.3,ph)+.02*Math.sin(b8*2),0,-.12*(1-ph))}
+  else{const [x,z]=walkP(b8),[x1,z1]=walkP(b8+.08),v=Math.hypot(x1-x,z1-z)/.08;walker.stand();const k=clamp(v/1.1),dist=track(R.path.map((p,i)=>[p[0],R.path.slice(1,i+1).reduce((s,q,j)=>s+Math.hypot(q[1]-R.path[j][1],q[2]-R.path[j][2]),0)]),b8);walker.walk(dist*4.4,k);
+   const step=smooth(off,off+.5,t);walker.g.position.set(x,lerp(.55,.14,step),z);walker.g.rotation.y=turn;walker.head.rotation.set(lerp(-.62*up,.3,ph),0,0)}
+  q.hold(ph);q.g.updateWorldMatrix(true,true);q.phone.getWorldPosition(G.uPhone.value);G.uPhoneK.value=ph}
+ if(home){const o=Q.home.off??1e9,lit=t<o?1:0;home.pane.uniforms.uColor.value=col(lit?'#ffc46a':'#1a1c40');home.pane.uniforms.uGlow.value=lit?1:Math.max(.15,G.uExp.value);G.uHomeK.value=lit*G.uExp.value;home0.cur.uniforms.uColor.value=col(lit?'#e0607a':'#5d3a66');
+  const d=Q.home.duck??1e9,k=smooth(d,d+.22,b8);home.who.position.y=home.y-1.3*k;home.who.position.z=home.z+track(Q.home.sway||[[0,0]],b8)+.03*Math.sin(b8*1.3);home.who.visible=k<.98&&lit>0;
+  const peek=track(Q.home.peek||[[0,0]],t),close=t<o?0:1;home.L.position.z=home.z-lerp(1.3,.5,close);home.R.position.z=home.z+lerp(1.3,.5,close)+.22*peek}
+ paint.uniforms.uRain.value=track(Q.rain||[[0,0]],t);shotCam(t)}
+function bubble(m,t){const k=smooth(m.t,m.t+.16,t)*(1-smooth(m.end-.2,m.end,t));if(k<=0)return;const me=m.from==='me',pop=lerp(.82,1,smooth(m.t,m.t+.2,t));g.save();g.globalAlpha=k;g.font=`${m.size||66}px Pop`;const rows=m.text.split('|'),w=Math.max(...rows.map(r=>g.measureText(r).width))+92,lh=(m.size||66)*1.2,h=rows.length*lh+58,x=me?940-w:110,y=m.y;
+ g.translate(me?x+w:x,y+h);g.scale(pop,pop);g.translate(-(me?x+w:x),-(y+h));if(m.name){g.font='44px Pop';g.beginPath();g.roundRect(x+6,y-70,g.measureText(m.name).width+36,60,22);g.fillStyle='#221538';g.fill();g.fillStyle='#f3d9ff';g.fillText(m.name,x+24,y-25)}
+ g.beginPath();g.roundRect(x,y,w,h,46);g.fillStyle=me?'#5b6bf0':'#fff1da';g.fill();g.beginPath();if(me){g.moveTo(x+w-60,y+h-4);g.lineTo(x+w+6,y+h+26);g.lineTo(x+w-14,y+h-44)}else{g.moveTo(x+60,y+h-4);g.lineTo(x-6,y+h+26);g.lineTo(x+14,y+h-44)}g.fill();
+ g.font=`${m.size||66}px Pop`;g.fillStyle=me?'#fff':'#221538';g.textBaseline='middle';rows.forEach((r,i)=>g.fillText(r,x+46,y+29+lh*(i+.5)+4));g.restore()}
+function draw(n){const t=clamp(Math.round(n),0,TOTAL-1)/FPS;set(t);const sky=G.uSky.value.clone().lerp(G.uLow.value,.35).multiplyScalar(G.uExp.value);gl.setClearColor(0,1);scene.background=sky;
+ ground.visible=false;root.scale.y=-1;FLIP.value=-1;gl.setRenderTarget(mirror);gl.render(scene,cam);root.scale.y=1;FLIP.value=1;ground.visible=true;
+ gl.setRenderTarget(main);gl.render(scene,cam);scene.background=new THREE.Color(.5,.5,.5);scene.overrideMaterial=nmat;const w0=home&&home.who.visible;if(home)home.who.visible=false;gl.setRenderTarget(norm);gl.render(scene,cam);scene.overrideMaterial=null;if(home)home.who.visible=w0;
+ blur.uniforms.cut.value=.62;blur.uniforms.m.value=main.texture;blur.uniforms.d.value.set(3.2/W,0);pass(blur,b1);blur.uniforms.cut.value=0;blur.uniforms.m.value=b1.texture;blur.uniforms.d.value.set(0,5/H);pass(blur,b2);
+ paint.uniforms.m.value=main.texture;paint.uniforms.nd.value=norm.texture;paint.uniforms.bl.value=b2.texture;pass(paint,null);g.drawImage(gl.domElement,0,0);for(const m of F.messages||[])if(t>=m.t&&t<m.end)bubble(m,t)}
+window.TOTAL=TOTAL;
+window.grab=(n,q=.93,label)=>{draw(n);if(label){g.font='46px Pop';g.fillStyle='#ff0';g.fillText(label,40,1890)}return screen.toDataURL('image/jpeg',q)};
+draw(0);window.READY=true;
+</script></body></html>

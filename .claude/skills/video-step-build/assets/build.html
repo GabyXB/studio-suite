@@ -1,0 +1,131 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{width:540px;height:960px}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script src="base.js"></script>
+<script type="module">
+import * as THREE from './three.module.js';
+// One simple 3D model. Parts come from the data; each shot adds, removes or bends some of them.
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setSize(W, H, false);
+gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(F.sky || '#bfd9ea');
+const camera = new THREE.PerspectiveCamera(40, W / H, .1, 500);
+scene.add(new THREE.HemisphereLight('#ffffff', '#6b7a5a', 1.5));
+const sun = new THREE.DirectionalLight('#fff3dd', 2.2);
+sun.position.set(14, 24, 16); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26 });
+scene.add(sun);
+const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .85 });
+const solid = (geo, color) => { const m = new THREE.Mesh(geo, mat(color)); m.castShadow = m.receiveShadow = true; return m; };
+const box = (s, at, color) => { const m = solid(new THREE.BoxGeometry(...s), color); m.position.set(...at); return m; };
+
+// the fixed place: two banks and a river that moves
+for (const side of [-1, 1]) {
+  scene.add(box([60, 6, 140], [side * 38, -4, 0], '#8a6a4a'), box([60, .6, 140], [side * 38, -.7, 0], '#7fae52'));
+}
+scene.add(box([16, 1, 140], [0, -5.6, 0], '#2f78a8'));
+const foam = [], R = rng(F.seed || 7);
+for (let i = 0; i < 46; i++) {
+  const m = box([.12, .05, .8 + R() * 1.6], [-7 + R() * 14, -5.05, 0], '#9fd0e6');
+  foam.push({ m, z: R() * 40, v: 2 + R() * 2 }); scene.add(m);
+}
+
+function make(p) {
+  const g = new THREE.Group(), s = p.size, c = p.color;
+  if (p.shape === 'box') g.add(box(s, [0, 0, 0], c));
+  else if (p.shape === 'beam') {  // length, height, depth; can sag
+    const geo = new THREE.BoxGeometry(s[0], s[1], s[2], 40, 1, 1);
+    g.add(solid(geo, c));
+    g.userData.beam = { geo, flat: geo.attributes.position.array.slice(), len: s[0] };
+  } else if (p.shape === 'cyl') g.add(solid(new THREE.CylinderGeometry(s[0], s[0], s[1], 24), c));
+  else if (p.shape === 'nose') { const m = solid(new THREE.CylinderGeometry(s[0], s[0], s[1], 3), c); g.add(m); }
+  else if (p.shape === 'arch') {  // inner radius, thickness, depth
+    const [r, th, d] = s, shape = new THREE.Shape();
+    shape.absarc(0, 0, r + th, 0, Math.PI, false); shape.absarc(0, 0, r, Math.PI, 0, true);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 48 });
+    geo.translate(0, 0, -d / 2); g.add(solid(geo, c));
+  } else if (p.shape === 'cable') {  // a list of points in "path"
+    const curve = new THREE.CatmullRomCurve3(p.path.map((q) => new THREE.Vector3(...q)));
+    g.add(solid(new THREE.TubeGeometry(curve, 60, s[0], 8), c));
+  } else if (p.shape === 'boat') {
+    g.add(box([1.8, .8, 3.4], [0, 0, 0], c), box([1.2, .9, 1.2], [0, .8, -.5], '#f2ead9'), box([.14, 3.2, .14], [0, 2, .6], '#5b4330'), box([.06, 1.4, 1.2], [0, 2.6, 1.2], '#d4573b'));
+  } else throw new Error(`unknown shape "${p.shape}"`);
+  if (p.rot) g.rotation.set(...p.rot.map((v) => v * Math.PI / 180));
+  g.position.set(...(p.at || [0, 0, 0]));
+  scene.add(g);
+  return g;
+}
+const parts = new Map(F.parts.map((p) => [p.id, { p, g: make(p) }]));
+const arrows = [...Array(6)].map(() => {
+  const g = new THREE.Group(), red = new THREE.MeshBasicMaterial({ color: '#e0402c' });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, 1.8, 12), red), head = new THREE.Mesh(new THREE.ConeGeometry(.55, 1, 16), red);
+  shaft.position.y = -1.4; head.position.y = 0; g.add(shaft, head); scene.add(g); return g;
+});
+
+function state(i) {
+  const added = new Map(), gone = new Map(), bend = {};
+  for (let k = 0; k <= i; k++) {
+    for (const id of SHOTS[k].add || []) { added.set(id, k); gone.delete(id); }
+    for (const id of SHOTS[k].remove || []) gone.set(id, k);
+  }
+  return { added, gone, bend };
+}
+
+function pose(i, t, sh) {
+  const s = state(i), time = sh.start + t, before = i ? SHOTS[i - 1] : sh;
+  for (const [id, { p, g }] of parts) {
+    const born = s.added.get(id), dead = s.gone.get(id);
+    g.visible = born !== undefined && (dead === undefined || dead === i && t < .6);
+    if (!g.visible) continue;
+    const at = p.at || [0, 0, 0];
+    let y = at[1], k = 1;
+    if (born === i) { const d = clamp((t - SHOTS[i].add.indexOf(id) * Math.min(.12, 1 / SHOTS[i].add.length)) / .8); y += (1 - out(d)) * 9; if (d <= 0) k = .001; }
+    if (dead === i) k = Math.max(.001, 1 - ease(t / .6));
+    g.position.set(at[0] + (p.drift ? Math.sin(time * .5) * p.drift : 0), y, at[2]);
+    g.scale.setScalar(k);
+    if (p.drift) g.position.y += Math.sin(time * 2) * .08;
+    g.rotation.x = (p.rot ? p.rot[0] * Math.PI / 180 : 0) + ((sh.wobble || []).includes(id) ? Math.sin(time * 4.4) * .12 : 0);
+    const beam = g.userData.beam;
+    if (beam) {
+      const sag = lerp((before.sag || {})[id] || 0, (sh.sag || {})[id] || 0, ease(t / 1.4));
+      const pos = beam.geo.attributes.position;
+      for (let v = 0; v < pos.count; v++) { const x = beam.flat[v * 3]; pos.setY(v, beam.flat[v * 3 + 1] - sag * (1 - (2 * x / beam.len) ** 2)); }
+      pos.needsUpdate = true; beam.geo.computeVertexNormals();
+    }
+  }
+  for (const f of foam) f.m.position.z = ((f.z + time * f.v) % 40) - 20;
+  arrows.forEach((a, n) => {
+    const q = (sh.arrows || [])[n];
+    a.visible = !!q && t > .5;
+    if (!a.visible) return;
+    const dir = new THREE.Vector3(...q.dir).normalize(), push = .35 * Math.sin(time * 6);
+    a.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    a.position.set(...q.at).addScaledVector(dir, push - .4);
+  });
+  const c0 = before.cam, c1 = sh.cam, k = ease(t / 1.6);
+  const [az, el, dist, ly] = [0, 1, 2, 3].map((n) => lerp(c0[n], c1[n], k));
+  const a = (az + time * .08) * Math.PI / 180, e = el * Math.PI / 180;
+  camera.position.set(Math.sin(a) * Math.cos(e) * dist, ly + Math.sin(e) * dist, Math.cos(a) * Math.cos(e) * dist);
+  camera.lookAt(0, ly, 0);
+}
+
+boot((g, i, t, sh) => {
+  pose(i, t, sh);
+  gl.render(scene, camera);
+  g.drawImage(gl.domElement, 0, 0);
+  text(g, F.title, 540, 310, { size: 80, font: 'Display', weight: 400, color: '#10222e', maxw: 860 });
+  if (sh.badge) {
+    const bad = sh.badge !== 'Fix';
+    roundRect(g, 390, 420, 300, 84, 42, bad ? '#e0402c' : '#1d7a4c');
+    text(g, F.lang === 'ro' ? { Problem: 'Problemă', Fix: 'Soluție' }[sh.badge] : sh.badge, 540, 463, { size: 50, weight: 800 });
+  }
+  const say = plain(sh.text);
+  g.font = '700 54px Body';
+  const rows = wrap(g, say, 820).length, tall = rows * 54 * 1.22 + 56;
+  roundRect(g, 80, 1390 - tall / 2, 880, tall, 36, '#10222ee6');
+  text(g, say, 520, 1390, { size: 54, maxw: 820 });
+});
+</script></body></html>

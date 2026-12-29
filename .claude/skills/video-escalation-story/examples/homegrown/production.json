@@ -1,0 +1,2290 @@
+{
+ "cast": {
+  "nina": {
+   "voice": "af_heart",
+   "speed": 1.12,
+   "look": {
+    "hair": "bun",
+    "hairColor": "#d1512f",
+    "top": "#1fa39a",
+    "wear": "overalls",
+    "bottom": "#4a4f9c",
+    "skin": "#f7c09a"
+   }
+  },
+  "walt": {
+   "voice": "bm_george",
+   "speed": 1.1,
+   "caption": "#ffd9a0",
+   "look": {
+    "age": "old",
+    "body": "round",
+    "hair": "bald",
+    "mustache": true,
+    "glasses": true,
+    "top": "#7b6ad8",
+    "wear": "shirt",
+    "bottom": "#6b4a3a",
+    "hat": "straw",
+    "skin": "#e8a678",
+    "sticker": "2 FOR $1"
+   }
+  },
+  "mayor": {
+   "voice": "bf_emma",
+   "speed": 1.08,
+   "caption": "#d9ccff",
+   "look": {
+    "body": "tall",
+    "hair": "long",
+    "hairColor": "#221a2e",
+    "skin": "#b9744a",
+    "wear": "suit",
+    "top": "#ff6f59",
+    "hat": "top",
+    "sash": "#ffc233"
+   }
+  }
+ },
+ "shots": [
+  {
+   "id": "01",
+   "set": "yard",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "I told one tiny *lie.*",
+     "vo": true
+    }
+   ],
+   "dur": 1.9,
+   "still": 1.2,
+   "cam": {
+    "look": [
+     0,
+     4.1,
+     0
+    ],
+    "d": 15,
+    "d2": 13.5,
+    "f": 0.42
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -1.5,
+       0,
+       0.5
+      ],
+      "yaw": 18,
+      "pose": "offer",
+      "face": "sly",
+      "look": [
+       1,
+       0
+      ]
+     }
+    ],
+    "walt": [
+     {
+      "at": [
+       1.55,
+       0,
+       -0.4
+      ],
+      "yaw": -20,
+      "face": "happy",
+      "look": [
+       -1,
+       0
+      ],
+      "pose": "stand"
+     },
+     {
+      "t": 1.05,
+      "sticker": 1
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "on": "nina",
+     "part": "handR",
+     "at": [
+      0,
+      -0.1,
+      0.3
+     ],
+     "size": 1.15
+    },
+    {
+     "kind": "sticker",
+     "at": [
+      -0.5,
+      3.3,
+      2.2
+     ],
+     "to": [
+      1.9,
+      5.5,
+      0.9
+     ],
+     "move": [
+      0.25,
+      1.05
+     ],
+     "arc": 1.2,
+     "tumble": 360,
+     "t0": 0.2,
+     "t1": 1.05,
+     "size": 1.1
+    }
+   ],
+   "sfx": [
+    {
+     "name": "scratch",
+     "t": 0.2,
+     "gain": 0.4
+    },
+    {
+     "name": "pop",
+     "t": 1.05,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "02",
+   "set": "yard",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "I *grew* it!"
+    }
+   ],
+   "hold": 0.25,
+   "cam": {
+    "on": "nina",
+    "d": 9,
+    "f": 0.4,
+    "az": 8
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -1.5,
+       0,
+       0.5
+      ],
+      "yaw": 8,
+      "pose": "offer",
+      "face": "grin"
+     },
+     {
+      "t": 0.5,
+      "pose": "show",
+      "face": "proud",
+      "over": 0.2,
+      "ease": "back"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "on": "nina",
+     "part": "handR",
+     "at": [
+      0,
+      -0.1,
+      0.3
+     ],
+     "size": 1.15
+    }
+   ],
+   "fx": [
+    {
+     "kind": "rays",
+     "y": 760,
+     "t": 0.5,
+     "over": 0.8
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "t": 0.5,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "set": "yard",
+   "lines": [
+    {
+     "who": "walt",
+     "text": "*Amazing!* Got more?"
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "on": "walt",
+    "d": 8.5,
+    "f": 0.42,
+    "az": -8,
+    "punch": [
+     {
+      "t": 0.05,
+      "k": 0.9
+     }
+    ]
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       1.55,
+       0,
+       -0.4
+      ],
+      "yaw": -12,
+      "pose": "cheer",
+      "face": "wow"
+     },
+     {
+      "t": 0.9,
+      "pose": "hold",
+      "face": "grin",
+      "over": 0.2
+     }
+    ]
+   },
+   "sfx": [
+    {
+     "name": "boing",
+     "t": 0,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "set": "shop",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "So I got *six* more.|At the shop.",
+     "vo": true
+    }
+   ],
+   "hold": 0.15,
+   "cam": {
+    "look": [
+     0,
+     3.4,
+     0
+    ],
+    "d": 15,
+    "f": 0.5,
+    "az": -5
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -1.4,
+       0,
+       0
+      ],
+      "yaw": 22,
+      "pose": "think",
+      "face": "worried",
+      "look": [
+       1,
+       0.5
+      ]
+     },
+     {
+      "t": 0.9,
+      "pose": "hide",
+      "face": "sly",
+      "look": [
+       -1,
+       0
+      ],
+      "over": 0.2
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "table",
+     "at": [
+      1.7,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      1.7,
+      2.05,
+      0.2
+     ],
+     "count": 6,
+     "arrange": "row",
+     "gap": 0.5,
+     "size": 1.1,
+     "each": 0.14,
+     "t0": 0.2
+    }
+   ],
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "TOMATOES",
+     "from": 1,
+     "to": 6,
+     "t": 0.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "t": 0.2,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.48,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.76,
+     "gain": 0.6
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "set": "yard",
+   "lines": [
+    {
+     "who": "walt",
+     "text": "My garden *club* must see!"
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "look": [
+     0.3,
+     4,
+     -2
+    ],
+    "d": 19,
+    "d2": 21,
+    "f": 0.46
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       2,
+       0,
+       1
+      ],
+      "yaw": -15,
+      "pose": "point",
+      "face": "grin"
+     }
+    ],
+    "nina": [
+     {
+      "at": [
+       -2,
+       0,
+       1.2
+      ],
+      "yaw": 15,
+      "pose": "stand",
+      "face": "sweat",
+      "look": [
+       1,
+       -0.5
+      ]
+     }
+    ]
+   },
+   "crowd": {
+    "n": 12,
+    "at": [
+     0,
+     0,
+     -2.6
+    ],
+    "cols": 6,
+    "gap": 1.9,
+    "each": 0.07,
+    "t": 0.3,
+    "faces": [
+     "happy",
+     "grin",
+     "wow"
+    ]
+   },
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "PEOPLE",
+     "from": 1,
+     "to": 12,
+     "t": 0.3
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "t": 0.35,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.65,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.95,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "set": "shop",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "Then *forty* more.",
+     "vo": true
+    }
+   ],
+   "hold": 0.35,
+   "cam": {
+    "look": [
+     0,
+     3.2,
+     0
+    ],
+    "d": 16,
+    "f": 0.52,
+    "az": 8
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -2.6,
+       0,
+       0.4
+      ],
+      "yaw": 55,
+      "pose": "run",
+      "face": "worried"
+     },
+     {
+      "t": 0,
+      "at": [
+       -1.6,
+       0,
+       0.4
+      ],
+      "over": 1.6,
+      "ease": "linear"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "at": [
+      2.1,
+      0,
+      0.2
+     ],
+     "count": 40,
+     "arrange": "heap",
+     "gap": 0.82,
+     "size": 1.05,
+     "each": 0.022,
+     "t0": 0.1
+    }
+   ],
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "TOMATOES",
+     "from": 6,
+     "to": 40,
+     "t": 0.1,
+     "roll": 1
+    }
+   ],
+   "sfx": [
+    {
+     "name": "crunch",
+     "t": 0.1,
+     "gain": 0.3
+    },
+    {
+     "name": "pop",
+     "t": 0.6,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 1.0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "set": "yard",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "Soon the whole *street*|wanted some.",
+     "vo": true
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "pos": [
+     0,
+     9,
+     19
+    ],
+    "look": [
+     0,
+     2.4,
+     -3
+    ],
+    "pos2": [
+     0,
+     12,
+     24
+    ]
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       0,
+       0,
+       4
+      ],
+      "yaw": 0,
+      "pose": "panic",
+      "face": "shock"
+     }
+    ],
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       2.6,
+       0,
+       3.4
+      ],
+      "yaw": -35,
+      "pose": "wave",
+      "face": "grin",
+      "wag": 1
+     }
+    ]
+   },
+   "crowd": {
+    "n": 40,
+    "at": [
+     0,
+     0,
+     1
+    ],
+    "cols": 8,
+    "gap": 1.9,
+    "each": 0.02,
+    "poses": [
+     "cheer",
+     "wave",
+     "stand",
+     "hold"
+    ],
+    "faces": [
+     "happy",
+     "grin",
+     "wow"
+    ]
+   },
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "PEOPLE",
+     "from": 12,
+     "to": 40,
+     "t": 0.1
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "t": 0,
+     "gain": 0.5
+    },
+    {
+     "name": "gasp",
+     "t": 0.7,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "set": "shop",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "I bought every tomato|in *town.*",
+     "vo": true
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "look": [
+     0,
+     3.6,
+     0
+    ],
+    "d": 19,
+    "d2": 22,
+    "f": 0.52
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       0,
+       0,
+       3.4
+      ],
+      "yaw": 0,
+      "pose": "shrug",
+      "face": "sweat"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "at": [
+      -4,
+      0,
+      -1
+     ],
+     "count": 91,
+     "arrange": "heap",
+     "gap": 0.8,
+     "each": 0.008
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      4,
+      0,
+      -1
+     ],
+     "count": 91,
+     "arrange": "heap",
+     "gap": 0.8,
+     "each": 0.008,
+     "t0": 0.3
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -4
+     ],
+     "count": 140,
+     "arrange": "heap",
+     "gap": 0.85,
+     "each": 0.006,
+     "t0": 0.5
+    }
+   ],
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "SPENT",
+     "from": 20,
+     "to": 640,
+     "t": 0.2,
+     "prefix": "$",
+     "roll": 1.1,
+     "color": "#ff8fb1"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "t": 0.2,
+     "gain": 0.4
+    },
+    {
+     "name": "ding",
+     "t": 1.3,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "set": "square",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "Then I hired *three trucks.*",
+     "vo": true
+    }
+   ],
+   "hold": 0.25,
+   "cam": {
+    "look": [
+     0,
+     3.6,
+     0
+    ],
+    "d": 24,
+    "d2": 22,
+    "f": 0.52,
+    "el": 9
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -2.2,
+       0,
+       5.2
+      ],
+      "yaw": 20,
+      "pose": "point",
+      "face": "sweat",
+      "look": [
+       1,
+       0
+      ]
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "truck",
+     "at": [
+      -16,
+      0,
+      1
+     ],
+     "to": [
+      0,
+      0,
+      1
+     ],
+     "move": [
+      0,
+      0.7
+     ],
+     "ease": "out"
+    },
+    {
+     "kind": "truck",
+     "at": [
+      17,
+      0,
+      -3
+     ],
+     "rot": [
+      0,
+      180,
+      0
+     ],
+     "to": [
+      1,
+      0,
+      -3
+     ],
+     "move": [
+      0.3,
+      1.0
+     ],
+     "ease": "out",
+     "color": "#ff6f59"
+    },
+    {
+     "kind": "truck",
+     "at": [
+      -18,
+      0,
+      -7
+     ],
+     "to": [
+      -1,
+      0,
+      -7
+     ],
+     "move": [
+      0.6,
+      1.3
+     ],
+     "ease": "out",
+     "color": "#ffc233"
+    }
+   ],
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "SPENT",
+     "from": 640,
+     "to": 3900,
+     "t": 0.3,
+     "prefix": "$",
+     "color": "#ff8fb1"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "t": 0,
+     "gain": 0.5
+    },
+    {
+     "name": "whoosh",
+     "t": 0.35,
+     "gain": 0.5
+    },
+    {
+     "name": "whoosh",
+     "t": 0.65,
+     "gain": 0.5
+    },
+    {
+     "name": "thud",
+     "t": 1.3,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "set": "square",
+   "lines": [
+    {
+     "who": "mayor",
+     "text": "Welcome to Nina's|*Tomato Festival!*"
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "pos": [
+     0,
+     8,
+     24
+    ],
+    "look": [
+     0,
+     3.6,
+     -2
+    ],
+    "pos2": [
+     0,
+     7,
+     21
+    ]
+   },
+   "actors": {
+    "mayor": [
+     {
+      "at": [
+       0,
+       1.3,
+       0
+      ],
+      "pose": "cheer",
+      "face": "grin"
+     },
+     {
+      "t": 0.8,
+      "pose": "mic",
+      "face": "happy",
+      "over": 0.2
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "mic",
+     "on": "mayor",
+     "part": "handR",
+     "at": [
+      0,
+      0.1,
+      0.2
+     ],
+     "t0": 0.9
+    },
+    {
+     "kind": "balloon",
+     "at": [
+      -4.6,
+      0,
+      -1
+     ],
+     "count": 3,
+     "arrange": "row",
+     "gap": 0.9,
+     "colors": [
+      "#ff6f59",
+      "#ffc233",
+      "#b69cf0"
+     ]
+    },
+    {
+     "kind": "balloon",
+     "at": [
+      4.6,
+      0,
+      -1
+     ],
+     "count": 3,
+     "arrange": "row",
+     "gap": 0.9,
+     "colors": [
+      "#1fa39a",
+      "#ff8fb1",
+      "#ffc233"
+     ]
+    }
+   ],
+   "crowd": {
+    "n": 26,
+    "at": [
+     0,
+     0,
+     -3.6
+    ],
+    "cols": 13,
+    "gap": 1.8,
+    "poses": [
+     "cheer",
+     "wave"
+    ],
+    "hop": 0.25
+   },
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "PEOPLE",
+     "from": 40,
+     "to": 2000,
+     "t": 0.2,
+     "roll": 1.1
+    },
+    {
+     "kind": "confetti",
+     "t": 0.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "shimmer",
+     "t": 0,
+     "gain": 0.5
+    },
+    {
+     "name": "gasp",
+     "t": 0.4,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "set": "square",
+   "lines": [
+    {
+     "who": "mayor",
+     "text": "Now show us|your *giant* one!"
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "on": "mayor",
+    "d": 11,
+    "f": 0.4,
+    "az": -6,
+    "punch": [
+     {
+      "t": "w:giant",
+      "k": 0.82
+     }
+    ]
+   },
+   "actors": {
+    "mayor": [
+     {
+      "at": [
+       0,
+       1.3,
+       0
+      ],
+      "pose": "mic",
+      "face": "happy"
+     },
+     {
+      "t": "w:giant",
+      "pose": "show",
+      "face": "wow",
+      "over": 0.15,
+      "ease": "back"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "crowd": {
+    "n": 26,
+    "at": [
+     0,
+     0,
+     -3.6
+    ],
+    "cols": 13,
+    "gap": 1.8,
+    "poses": [
+     "cheer"
+    ],
+    "hop": 0.3
+   },
+   "sfx": [
+    {
+     "name": "boing",
+     "t": "w:giant",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "set": "square",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "...*Sure.*",
+     "say": "Um. Sure.",
+     "speed": 0.9,
+     "wait": 0.3
+    }
+   ],
+   "hold": 0.45,
+   "music": false,
+   "cam": {
+    "on": "nina",
+    "d": 8,
+    "d2": 6.6,
+    "f": 0.42
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       0,
+       0,
+       5
+      ],
+      "face": "shock",
+      "pose": "panic"
+     },
+     {
+      "t": "line1",
+      "face": "sweat",
+      "pose": "shrug",
+      "over": 0.25
+     }
+    ]
+   },
+   "sfx": [
+    {
+     "name": "womp",
+     "t": "line1.end",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "set": "kitchen",
+   "night": true,
+   "lines": [
+    {
+     "who": "nina",
+     "text": "So I glued|*nine hundred* together.",
+     "vo": true
+    }
+   ],
+   "hold": 0.35,
+   "cam": {
+    "look": [
+     0.2,
+     3.6,
+     -1
+    ],
+    "d": 19,
+    "d2": 22,
+    "f": 0.48
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -2.6,
+       0,
+       1.4
+      ],
+      "yaw": 60,
+      "pose": "offer",
+      "face": "angry"
+     },
+     {
+      "t": 0.8,
+      "pose": "hold",
+      "face": "sweat",
+      "over": 0.3
+     },
+     {
+      "t": 1.7,
+      "pose": "cheer",
+      "face": "wow",
+      "over": 0.25
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "at": [
+      1.5,
+      0,
+      -0.6
+     ],
+     "size": 1.5,
+     "grow": {
+      "from": 2,
+      "to": 8.2,
+      "t": 0.1,
+      "over": 1.7,
+      "ease": "smooth"
+     },
+     "shake": 0.04
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      -3.6,
+      0,
+      -1.6
+     ],
+     "to": [
+      1.2,
+      3,
+      -0.6
+     ],
+     "count": 9,
+     "arrange": "scatter",
+     "gap": 4,
+     "move": [
+      0.2,
+      1.6
+     ],
+     "arc": 2.5,
+     "t1": 1.7
+    }
+   ],
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "TOMATOES",
+     "from": 40,
+     "to": 900,
+     "t": 0.2,
+     "roll": 1.8
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "t": 0.3,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.6,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.9,
+     "gain": 0.5
+    },
+    {
+     "name": "riser",
+     "t": 1.0,
+     "gain": 0.45
+    },
+    {
+     "name": "slam",
+     "t": 2.15,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "set": "square",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "It cost me|my *car.*",
+     "vo": true
+    }
+   ],
+   "hold": 0.4,
+   "cam": {
+    "pos": [
+     0,
+     3,
+     33
+    ],
+    "look": [
+     0,
+     7,
+     0
+    ],
+    "pos2": [
+     0,
+     3,
+     41
+    ],
+    "look2": [
+     0,
+     8.5,
+     0
+    ],
+    "shake": [
+     {
+      "t": 0,
+      "k": 0.5
+     }
+    ]
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -3.3,
+       0,
+       7
+      ],
+      "yaw": 20,
+      "pose": "shrug",
+      "face": "cry"
+     }
+    ],
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       3.3,
+       0,
+       7
+      ],
+      "yaw": -20,
+      "pose": "cheer",
+      "face": "wow"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -4
+     ],
+     "size": 16,
+     "drop": 0
+    }
+   ],
+   "crowd": {
+    "n": 36,
+    "at": [
+     0,
+     0,
+     5
+    ],
+    "cols": 12,
+    "gap": 2.1,
+    "yaw": 180,
+    "poses": [
+     "cheer",
+     "stand",
+     "panic"
+    ]
+   },
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "SPENT",
+     "from": 3900,
+     "to": 9000,
+     "t": 0.5,
+     "prefix": "$",
+     "y": 330,
+     "color": "#ff8fb1"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "slam",
+     "t": 0.25,
+     "gain": 0.7
+    },
+    {
+     "name": "ding",
+     "t": 1.2,
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "set": "kitchen",
+   "night": true,
+   "lines": [
+    {
+     "who": "nina",
+     "text": "At midnight,|I went to *confess.*",
+     "vo": true
+    }
+   ],
+   "hold": 0.15,
+   "cam": {
+    "look": [
+     0,
+     3.6,
+     0
+    ],
+    "d": 20,
+    "d2": 18.5,
+    "f": 0.48
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -4.4,
+       0,
+       1
+      ],
+      "yaw": 75,
+      "pose": "walk",
+      "face": "worried"
+     },
+     {
+      "t": 0,
+      "at": [
+       -2.4,
+       0,
+       1
+      ],
+      "over": 1.2,
+      "ease": "linear"
+     },
+     {
+      "t": 1.2,
+      "pose": "stand",
+      "face": "shock",
+      "look": [
+       1,
+       0
+      ],
+      "over": 0.15
+     }
+    ],
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       2.4,
+       0,
+       -0.6
+      ],
+      "yaw": -10,
+      "pose": "offer",
+      "face": "sick"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "bin",
+     "at": [
+      1.3,
+      0,
+      0.9
+     ]
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      1.35,
+      3.4,
+      1.0
+     ],
+     "to": [
+      1.3,
+      1.2,
+      0.9
+     ],
+     "count": 5,
+     "arrange": "scatter",
+     "gap": 0.5,
+     "each": 0.25,
+     "move": [
+      0.4,
+      1.6
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "name": "step",
+     "t": 0.2,
+     "gain": 0.3
+    },
+    {
+     "name": "step",
+     "t": 0.6,
+     "gain": 0.3
+    },
+    {
+     "name": "step",
+     "t": 1.0,
+     "gain": 0.3
+    },
+    {
+     "name": "thud",
+     "t": 1.55,
+     "gain": 0.35
+    }
+   ],
+   "music": false
+  },
+  {
+   "id": "16",
+   "set": "kitchen",
+   "night": true,
+   "lines": [
+    {
+     "who": "walt",
+     "text": "I *hate* tomatoes.",
+     "speed": 1.0
+    }
+   ],
+   "hold": 0.35,
+   "music": false,
+   "cam": {
+    "on": "walt",
+    "d": 8,
+    "d2": 6.8,
+    "f": 0.42,
+    "az": -6
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       2.4,
+       0,
+       -0.6
+      ],
+      "yaw": -10,
+      "pose": "offer",
+      "face": "sick"
+     },
+     {
+      "t": "w:hate",
+      "face": "angry",
+      "pose": "show",
+      "over": 0.15
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "tomato",
+     "on": "walt",
+     "part": "handR",
+     "at": [
+      0,
+      -0.1,
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "set": "kitchen",
+   "night": true,
+   "lines": [
+    {
+     "who": "nina",
+     "text": "He was lying *too.*",
+     "vo": true,
+     "wait": 0.2
+    }
+   ],
+   "hold": 0.5,
+   "cam": {
+    "on": "nina",
+    "d": 7.5,
+    "d2": 6,
+    "f": 0.42,
+    "az": 6
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -2.4,
+       0,
+       1
+      ],
+      "yaw": 15,
+      "face": "shock",
+      "look": [
+       1,
+       0
+      ]
+     },
+     {
+      "t": "w:too",
+      "face": "sly",
+      "pose": "think",
+      "look": [
+       0,
+       0
+      ],
+      "over": 0.2
+     }
+    ]
+   },
+   "sfx": [
+    {
+     "name": "shimmer",
+     "t": "w:too",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "18",
+   "set": "square",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "Meet our official|*taster!*"
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "pos": [
+     0,
+     6,
+     22
+    ],
+    "look": [
+     0,
+     4,
+     0
+    ],
+    "pos2": [
+     0,
+     5.6,
+     20
+    ]
+   },
+   "actors": {
+    "nina": [
+     {
+      "at": [
+       -2.2,
+       1.3,
+       0.5
+      ],
+      "yaw": 20,
+      "pose": "mic",
+      "face": "grin"
+     },
+     {
+      "t": "w:taster",
+      "pose": "point",
+      "yaw": 62,
+      "over": 0.18,
+      "ease": "back"
+     }
+    ],
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       2.3,
+       1.3,
+       0
+      ],
+      "yaw": -12,
+      "pose": "stand",
+      "face": "happy"
+     },
+     {
+      "t": "w:taster",
+      "face": "shock",
+      "pose": "panic",
+      "over": 0.15
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "mic",
+     "on": "nina",
+     "part": "handR",
+     "at": [
+      0,
+      0.1,
+      0.2
+     ],
+     "t1": "w:taster"
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -9
+     ],
+     "size": 10
+    }
+   ],
+   "crowd": [
+    {
+     "n": 4,
+     "at": [
+      -6.5,
+      0,
+      4
+     ],
+     "cols": 2,
+     "yaw": 120,
+     "poses": [
+      "cheer"
+     ]
+    },
+    {
+     "n": 4,
+     "at": [
+      6.5,
+      0,
+      4
+     ],
+     "cols": 2,
+     "yaw": -120,
+     "poses": [
+      "wave"
+     ]
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boing",
+     "t": "w:taster",
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "19",
+   "set": "square",
+   "lines": [
+    {
+     "who": "mayor",
+     "text": "*Walt! Walt! Walt!*",
+     "say": "Walt! Walt! Walt!"
+    }
+   ],
+   "hold": 0.2,
+   "cam": {
+    "look": [
+     0,
+     4.6,
+     0
+    ],
+    "d": 15,
+    "d2": 13,
+    "f": 0.46
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       0,
+       1.3,
+       1
+      ],
+      "pose": "hide",
+      "face": "sweat",
+      "look": [
+       1,
+       0
+      ]
+     },
+     {
+      "t": 0.7,
+      "pose": "hold",
+      "look": [
+       -1,
+       0
+      ],
+      "over": 0.2
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "spoon",
+     "on": "walt",
+     "part": "hands",
+     "at": [
+      0.3,
+      -0.6,
+      0.35
+     ],
+     "rot": [
+      0,
+      0,
+      -18
+     ],
+     "t0": 0.7,
+     "pop": true
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -9
+     ],
+     "size": 10
+    }
+   ],
+   "crowd": {
+    "n": 26,
+    "at": [
+     0,
+     0,
+     -3
+    ],
+    "cols": 13,
+    "gap": 1.8,
+    "poses": [
+     "cheer"
+    ],
+    "hop": 0.4,
+    "chant": true,
+    "faces": [
+     "grin",
+     "wow"
+    ]
+   },
+   "fx": [
+    {
+     "kind": "confetti"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "thud",
+     "t": 0,
+     "gain": 0.5
+    },
+    {
+     "name": "thud",
+     "t": 0.45,
+     "gain": 0.5
+    },
+    {
+     "name": "thud",
+     "t": 0.9,
+     "gain": 0.5
+    },
+    {
+     "name": "pop",
+     "t": 0.7,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "20",
+   "set": "square",
+   "lines": [
+    {
+     "who": "walt",
+     "text": "...*Delicious.*",
+     "say": "Mm. Delicious.",
+     "speed": 0.95,
+     "wait": 0.45
+    }
+   ],
+   "hold": 0.3,
+   "music": false,
+   "cam": {
+    "on": "walt",
+    "d": 8.2,
+    "d2": 7.2,
+    "f": 0.43
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       0,
+       1.3,
+       1
+      ],
+      "pose": "eat",
+      "face": "sick"
+     },
+     {
+      "t": "line1",
+      "face": "sweat",
+      "over": 0.1
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "tomato",
+     "on": "walt",
+     "part": "handR",
+     "at": [
+      0.1,
+      -0.1,
+      0.45
+     ],
+     "size": 1.3
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -9
+     ],
+     "size": 10
+    }
+   ],
+   "fx": [
+    {
+     "kind": "tag",
+     "text": "1 OF 900",
+     "t": 0.15
+    }
+   ],
+   "sfx": [
+    {
+     "name": "crunch",
+     "t": 0.1,
+     "gain": 0.5
+    },
+    {
+     "name": "chew",
+     "t": 0.4,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "21",
+   "set": "square",
+   "lines": [
+    {
+     "who": "nina",
+     "text": "He can *never* stop.",
+     "vo": true
+    }
+   ],
+   "hold": 0.25,
+   "cam": {
+    "pos": [
+     0,
+     8,
+     26
+    ],
+    "look": [
+     0,
+     4.6,
+     -2
+    ],
+    "pos2": [
+     0,
+     10,
+     33
+    ]
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       0,
+       1.3,
+       1
+      ],
+      "pose": "eat",
+      "face": "cry"
+     }
+    ],
+    "nina": [
+     {
+      "at": [
+       -3.4,
+       1.3,
+       0.6
+      ],
+      "yaw": 30,
+      "pose": "cross",
+      "face": "proud"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "tomato",
+     "on": "walt",
+     "part": "handR",
+     "at": [
+      0.1,
+      -0.1,
+      0.4
+     ]
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -10
+     ],
+     "size": 11
+    },
+    {
+     "kind": "crate",
+     "at": [
+      5,
+      0,
+      3
+     ],
+     "count": 10,
+     "arrange": "heap",
+     "gap": 1.5,
+     "each": 0.08
+    }
+   ],
+   "crowd": {
+    "n": 30,
+    "at": [
+     -1,
+     0,
+     9
+    ],
+    "cols": 10,
+    "gap": 1.9,
+    "yaw": 180,
+    "poses": [
+     "cheer",
+     "wave"
+    ],
+    "hop": 0.2
+   },
+   "fx": [
+    {
+     "kind": "tally",
+     "label": "LEFT TO EAT",
+     "from": 900,
+     "to": 899,
+     "t": 0.5,
+     "roll": 0.3,
+     "color": "#8fe3c0"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "tick",
+     "t": 0.5,
+     "gain": 0.6
+    }
+   ]
+  },
+  {
+   "id": "22",
+   "set": "square",
+   "lines": [
+    {
+     "who": "walt",
+     "text": "Wait.",
+     "speed": 1.0,
+     "wait": 0.55
+    },
+    {
+     "who": "walt",
+     "text": "*Two for a dollar?!*",
+     "say": "Two for a dollar?!",
+     "wait": 0.25
+    }
+   ],
+   "hold": 0.7,
+   "music": false,
+   "cam": {
+    "look": [
+     0,
+     4.9,
+     1
+    ],
+    "d": 10.5,
+    "d2": 9.6,
+    "f": 0.36,
+    "punch": [
+     {
+      "t": "line2",
+      "k": 0.84
+     }
+    ]
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       0,
+       1.3,
+       1
+      ],
+      "pose": "hold",
+      "face": "sick",
+      "look": [
+       0,
+       0
+      ]
+     },
+     {
+      "t": 0.25,
+      "hatOff": 1,
+      "over": 0.5
+     },
+     {
+      "t": "line1",
+      "face": "deadpan",
+      "look": [
+       0,
+       1
+      ]
+     },
+     {
+      "t": "line2",
+      "face": "shock",
+      "look": [
+       0,
+       1
+      ],
+      "over": 0.1
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "kind": "tomato",
+     "at": [
+      0,
+      0,
+      -10
+     ],
+     "size": 11
+    }
+   ],
+   "sfx": [
+    {
+     "name": "swish",
+     "t": 0.25,
+     "gain": 0.4
+    },
+    {
+     "name": "tick",
+     "t": "line1",
+     "gain": 0.5
+    },
+    {
+     "name": "slam",
+     "t": "line2",
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "23",
+   "set": "square",
+   "dur": 1.3,
+   "still": 0.8,
+   "music": false,
+   "cam": {
+    "on": "walt",
+    "part": "sticker",
+    "d": 4.6,
+    "d2": 3.7,
+    "f": 0.45
+   },
+   "actors": {
+    "walt": [
+     {
+      "sticker": 1,
+      "at": [
+       0,
+       1.3,
+       1
+      ],
+      "pose": "hold",
+      "face": "shock",
+      "look": [
+       0,
+       1
+      ],
+      "hatOff": 1
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "stage",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "kind": "rays",
+     "y": 860,
+     "t": 0.1
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "t": 0.1,
+     "gain": 0.45
+    }
+   ]
+  }
+ ]
+}

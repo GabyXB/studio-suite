@@ -1,0 +1,273 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- The other styles of /video-edit (scripts/looks.py). window.draw(frame) puts one frame on the page; it depends on the frame number only.
+     ?dir=<build folder>: film.js from "edit.py plan"; f/ c/ m/ from looks.pictures. Nothing about a film is written here. -->
+<style>
+@font-face { font-family: Anton; src: url(Anton.ttf) }
+@font-face { font-family: Instrument; src: url(Instrument.ttf) }
+@font-face { font-family: Sans; src: url(Sans.ttf) }
+* { margin: 0; padding: 0; box-sizing: border-box }
+body { width: 1080px; height: 1920px; overflow: hidden; position: relative; background: #111; font-family: Sans }
+div, img, svg { position: absolute }
+img { max-width: none }
+.box { overflow: hidden }
+.stage { left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 0 0 }
+.t { line-height: 1.12; text-align: center }
+.t span { display: inline-block; margin: 0 .13em }
+.a { font-family: Anton; font-weight: 400 } .i { font-family: Instrument; font-style: italic; font-weight: 400 } .s { font-family: Sans; font-weight: 700; letter-spacing: -.03em }
+.soft { text-shadow: 0 2px 10px rgba(0,0,0,.75), 0 0 34px rgba(0,0,0,.45) }
+</style>
+<body></body>
+<script>
+const dir = new URLSearchParams(location.search).get("dir");
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, q) => a + (b - a) * q;
+const out3 = q => 1 - (1 - clamp(q)) ** 3, inout = q => { q = clamp(q); return q * q * (3 - 2 * q); };
+const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+const pad = n => String(n).padStart(5, "0");
+const GRADE = { warm: "sepia(.22) saturate(.92) contrast(1.06) brightness(.97)", cool: "saturate(.82) hue-rotate(8deg) contrast(1.08) brightness(.96)", mono: "grayscale(1) contrast(1.12)", none: "" };
+let F, L, root, NAMED = [], JOBS = [], BEHIND = [];
+
+const el = (parent, css = {}, cls = "", tag = "div") => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); parent.append(e); return e; };
+const px = v => `${v}px`;
+const at = (parent, x, y, w, h, css = {}, cls = "") => el(parent, { left: px(x), top: px(y), width: px(w), ...(h === null ? {} : { height: px(h) }), ...css }, cls);
+const load = img => src => { if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; JOBS.push(img.decode()); } };
+
+// ---- pictures: a box that shows a part of a picture: focus is a point of the picture (0-1), zoom 1 fills the box ----
+function view(parent, x, y, w, h, css = {}) {
+  const box = at(parent, x, y, w, h, css, "box"), img = el(box, {}, "", "img");
+  return { box, img, w, h };
+}
+function show(v, src, focus = [.5, .5], zoom = 1, filter = "") {
+  load(v.img)(src);
+  return () => {
+    const W = v.img.naturalWidth, H = v.img.naturalHeight, s = Math.max(v.w / W, v.h / H) * zoom;
+    const left = clamp(v.w / 2 - focus[0] * W * s, v.w - W * s, 0), top = clamp(v.h / 2 - focus[1] * H * s, v.h - H * s, 0);
+    Object.assign(v.img.style, { width: px(W * s), height: px(H * s), left: px(left), top: px(top), filter });
+    return [left + focus[0] * W * s, top + focus[1] * H * s];          // where the point is now, inside the box
+  };
+}
+const footage = f => `${dir}/f/${pad(f)}.jpg`, person = f => `${dir}/c/${pad(f)}.webp`;
+const index = s => F.scenes.indexOf(s);
+const media = (s, f) => {
+  if (!s.media) return null;
+  const file = typeof s.media === "string" ? s.media : s.media.file, ext = file.slice(file.lastIndexOf(".")).toLowerCase();
+  return [".jpg", ".jpeg", ".png", ".webp"].includes(ext) ? `${dir}/m/${index(s)}${ext}` : `${dir}/m/${index(s)}_${pad(f)}.jpg`;
+};
+const drift = (s, f, a = 1, b = 1.06) => mix(...(s.zoom || [a, b]), clamp((f - s.f) / Math.max(1, s.to - s.f - 1)));
+
+// ---- words: a block that is laid out once; each word appears on its time, so nothing moves when the next one comes ----
+function block(parent, words, x, y, w, size, { cls = "s", color = "#fff", css = {}, f, each, name = true, soft = true } = {}) {
+  const box = at(parent, x, y, w, null, { fontSize: px(size), color, ...css }, `t ${cls}${soft ? " soft" : ""}`);
+  words.forEach(([from, text], i) => {
+    const span = el(box, {}, "", "span"); span.textContent = text;
+    const a = f - from; span.style.opacity = clamp((a + 1) / 4); span.style.transform = `translateY(${(1 - out3((a + 1) / 6)) * 14}px)`;
+    if (each) each(span, i, a); box.append(" ");
+  });
+  // a word longer than its block gets smaller, it is never cut at the edge (measured before the entry animation)
+  const longest = Math.max(0, ...[...box.children].map(e => e.offsetWidth));
+  if (longest > w * .94) box.style.fontSize = px(parseFloat(box.style.fontSize) * w * .94 / longest);
+  if (name && words.some(([from]) => f - from >= 7)) NAMED.push(box);
+  return box;
+}
+// the spoken words that are on screen now: a "line" or "big" item of the scene
+const said = it => it.words || [[it.f, it.text || it.say || ""]];
+const live = (s, f, kind) => s.items.filter(i => (i.kind || "line") === kind && f >= (i.words ? i.words[0][0] : i.f) && f < i.to);
+const caption = (parent, s, f, y, size, opts = {}) => { const it = live(s, f, "line").at(-1); return it ? block(parent, said(it), opts.x ?? 90, it.y ?? y, opts.w ?? 900, it.size ?? size, { f, ...opts }) : null; };
+const fixed = (parent, text, x, y, w, size, opts = {}) => block(parent, String(text).split(" ").map(t => [-99, t]), x, y, w, size, { f: 0, ...opts, name: false });
+const named = e => (NAMED.push(e), e);
+
+// ---- a card drawn from data, for a scene with no picture ----
+function card(parent, c, x, y, w, h) {
+  const b = at(parent, x, y, w, h, { background: L.paper, color: L.ink });
+  if (c.big) fixed(b, c.big, 30, h * .3, w - 60, Math.min(h * .26, (w - 80) / Math.max(1, c.big.length) * 2), { cls: "a", color: L.accent, soft: false });
+  if (c.text) fixed(b, c.text, 50, h * (c.big ? .68 : .4), w - 100, Math.min(64, h * .09), { cls: "i", color: L.ink, soft: false });
+  return b;
+}
+// data graphics: a number that counts up and a bar that grows
+function data(parent, d, a, x, y, w) {
+  const q = out3((a + 1) / 45), v = mix(d.from || 0, d.value, q), top = Math.max(d.value, d.from || 0, d.of || 0) || 1;
+  const n = named(at(parent, x, y, w, null, { fontSize: "150px", color: "#fff" }, "t a soft")); n.textContent = (d.prefix || "") + Math.round(v).toLocaleString("en-US") + (d.suffix || "");
+  at(parent, x, y + 188, w, 16, { background: "rgba(255,255,255,.28)", borderRadius: "8px" });
+  at(parent, x, y + 188, w * clamp(v / top), 16, { background: L.accent, borderRadius: "8px" });
+  if (d.label) fixed(parent, d.label, x, y + 224, w, 48, { cls: "s" });
+}
+
+// ================================================================ the layouts
+const LAYOUT = {
+  // M2: the footage fills the frame, a slow zoom, one grade for the whole film, little text
+  quiet(s, f) {
+    const v = view(root, 0, 0, 1080, 1920);
+    const fit = show(v, media(s, f) || footage(f), s.focus, drift(s, f, 1, 1.08), GRADE[F.grade]);
+    at(root, 0, 0, 1080, 1920, { background: "linear-gradient(rgba(0,0,0,.18), transparent 22%, transparent 62%, rgba(0,0,0,.5))" });
+    if (F.title && f < 105) fixed(root, F.title, 90, 260, 900, 46, { css: { opacity: clamp(f / 15) * clamp((105 - f) / 15), letterSpacing: ".06em" } });
+    caption(root, s, f, 1500, 66, { cls: "i" });
+    return [fit];
+  },
+  // M3: the presenter keeps one third of the frame; the other two thirds change picture
+  side(s, f) {
+    const top = F.place === "top", ph = 660, py = top ? 0 : 1920 - ph, my = top ? ph : 0, mh = 1920 - ph, fits = [];
+    const src = media(s, f);
+    if (src) { const m = view(root, 0, my, 1080, mh); fits.push(show(m, src, s.media_focus, drift(s, f, 1, 1.05))); }
+    else if (s.card) card(root, s.card, 0, my, 1080, mh);
+    const p = view(root, 0, py, 1080, ph); fits.push(show(p, footage(f), s.focus || [.5, .35], s.man_zoom || 1));
+    at(root, 0, top ? ph - 4 : py - 4, 1080, 8, { background: L.accent });
+    const a = f - s.f;
+    if (a < 8) at(root, 0, my, 1080, mh, { background: L.ink, opacity: 1 - (a + 1) / 9 });
+    if (s.label) { const b = at(root, 54, (top ? my : 0) + 230, 972, null, { fontSize: "56px", color: "#fff" }, "t s soft"); b.textContent = s.label; named(b); }
+    caption(root, s, f, top ? 1500 : py - 190, 62);
+    return fits;
+  },
+  // M5: a tour, detail by detail: the camera goes to a point, a ring marks it, a plate says what it is
+  tour(s, f) {
+    const v = view(root, 0, 0, 1080, 1920), a = f - s.f, q = inout(a / 36);
+    const [z0, z1] = s.zoom || [1, s.label ? 1.5 : 1.06], point = s.point || [.5, .5];
+    const zoom = s.label ? mix(z0, z1, q) * (1 + .03 * clamp((a - 36) / Math.max(1, s.to - s.f - 36))) : drift(s, f, z0, z1);
+    const fit = show(v, media(s, f) || footage(f), [mix(.5, point[0], q), mix(.5, point[1], q)], zoom, GRADE[F.grade]);
+    const marks = F.scenes.filter(x => x.label), n = marks.indexOf(s) + 1;
+    return [() => {
+      fit(); if (!s.label || a < 36) return;
+      const img = v.img, x = parseFloat(img.style.left) + point[0] * parseFloat(img.style.width), y = parseFloat(img.style.top) + point[1] * parseFloat(img.style.height);
+      const high = y > 1000, py = high ? 280 : 1260, ey = high ? py + 320 : py, r = s.ring ?? 90, d = inout((a - 36) / 14), o = clamp((a - 44) / 8);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("width", 1080); svg.setAttribute("height", 1920); svg.style.left = svg.style.top = 0; root.append(svg);
+      const ly = high ? y - r : y + r;
+      svg.innerHTML = `<g fill="none" stroke="#fff" stroke-width="6" style="filter:drop-shadow(0 0 6px rgba(0,0,0,.8))"><circle cx="${x}" cy="${y}" r="${r}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1 - d}"/><path d="M${x} ${ly}L${x} ${mix(ly, ey, clamp((a - 44) / 8))}" opacity="${o}"/></g>`;
+      const plate = at(root, 54, py, 972, 320, { background: L.paper, borderLeft: `14px solid ${L.accent}`, opacity: o });
+      fixed(plate, `${n} / ${marks.length}`, 44, 28, 200, 34, { color: L.accent, soft: false, css: { textAlign: "left" } });
+      const label = fixed(plate, s.label, 34, 80, 890, 68, { color: L.ink, soft: false, css: { textAlign: "left" } });
+      if (s.explain) fixed(plate, s.explain, 34, 90 + label.offsetHeight, 890, 42, { cls: "i", color: L.ink, soft: false, css: { textAlign: "left" } });
+      if (o === 1) NAMED.push(...plate.querySelectorAll(".t"));
+      const c = live(s, f, "line").at(-1); if (c) block(root, said(c), 90, high ? 1500 : 250, 900, 54, { f });
+    }];
+  },
+  // v01 / v15 / v17: words stand behind the person, in the real room
+  depth(s, f) {
+    let stage = root;
+    if (F.variant === "chat") stage = chatWindow(s, f);
+    const bg = view(stage, 0, 0, 1080, 1920), zoom = drift(s, f, 1.15, 1.2), focus = s.focus || [.5, 0];    // anchored at the top: room above the head
+    const fits = [show(bg, footage(f), focus, zoom, GRADE[F.grade])];
+    at(stage, 0, 0, 1080, 1920, { background: "rgba(0,0,0,.14)" });
+    const mixed = F.variant === "mixed", faces = ["a", "i", "s"], colors = ["#fc8a04", "#fcec04", "#ffffff"];
+    const big = live(s, f, "big").at(-1);
+    if (big) {
+      const k = index(s);
+      // small enough to stand mostly above the head of a close-up; a scene with more room sets its own size and y
+      const size = big.size ?? (mixed ? 180 : 170);
+      const word = block(stage, said(big), 40, big.y ?? 200, 1000, size, {
+        f, cls: mixed ? faces[k % 3] : "i", name: false,
+        each: (span, i, a) => { if (mixed) { span.className = faces[(k + i) % 3]; span.style.color = colors[(k + i) % 3]; span.style.transform = `translateY(${(1 - out3((a + 1) / 7)) * 90}px) scaleY(${1 + (1 - out3((a + 1) / 7)) * .5})`; } else span.style.color = big.fill || "#dfe8ff"; },
+      });
+    }
+    const man = view(stage, 0, 0, 1080, 1920); if (big) BEHIND.push([stage.querySelector(".t"), man.img, big]); fits.push(show(man, person(f), focus, zoom, GRADE[F.grade]));
+    if (s.data) { at(stage, 0, 1040, 1080, 500, { background: "linear-gradient(transparent, rgba(0,0,0,.6) 30%, rgba(0,0,0,.6) 70%, transparent)" }); data(stage, s.data, f - s.f, 140, 1130, 800); }
+    else caption(stage, s, f, 1360, mixed ? 92 : 68, { cls: "s", each: mixed ? (span, i) => { span.style.color = colors[(i + index(s)) % 3]; } : undefined });
+    return fits;
+  },
+  // v09 / v16: the finished card beside the same footage with no edit
+  compare(s, f) {
+    at(root, 0, 0, 1080, 1920, { background: "linear-gradient(135deg, #fefefe, #c4c2c2)" });
+    const rawBox = at(root, 40, 500, 370, 660, { transform: "rotate(-13deg)", boxShadow: "0 30px 60px rgba(0,0,0,.25)" });
+    const raw = view(rawBox, 0, 0, 370, 660, { borderRadius: "34px" });
+    const fits = [show(raw, footage(f), s.focus || [.5, .4], 1, "grayscale(1)")];
+    const card_ = at(root, 366, 300, 610, 1084, { borderRadius: "56px", overflow: "hidden", boxShadow: "36px 44px 80px rgba(0,0,0,.33)", background: "#222" });
+    const zoom = drift(s, f, 1.04, 1.12), focus = s.focus || [.5, .4];
+    if (s.backdrop) {
+      at(card_, 0, 0, 610, 1084, { background: `radial-gradient(circle at 50% 30%, ${s.backdrop}, #140506 90%)` });
+      const big = live(s, f, "big").at(-1); if (big) block(card_, said(big), 20, big.y ?? 130, 570, big.size ?? 130, { f, cls: "a", name: false });
+      const man = view(card_, 0, 0, 610, 1084); fits.push(show(man, person(f), focus, zoom));
+    } else {
+      const v = view(card_, 0, 0, 610, 1084); fits.push(show(v, footage(f), focus, zoom, GRADE[F.grade]));
+      const big = live(s, f, "big").at(-1); if (big) block(card_, said(big), 20, big.y ?? 770, 570, big.size ?? 110, { f, cls: "a" });
+    }
+    caption(card_, s, f, 920, 48, { x: 30, w: 550 });
+    for (const [t, x, y] of [["FINAL", 590, 232], [F.lang === "ro" ? "NEMONTAT" : "NO EDIT", 70, 430]]) { const b = at(root, x, y, t.length * 25 + 40, 56, { background: "#181818", color: "#fff", fontSize: "34px", lineHeight: "54px", textAlign: "center" }, "i"); b.textContent = t; }
+    const [small, main] = F.cta || [];
+    if (small) fixed(root, small, 60, 1440, 960, 40, { cls: "a", color: "#181818", soft: false });
+    if (main) named(fixed(root, main, 60, 1505, 960, 84, { cls: "a", color: "#181818", soft: false }));
+    return fits;
+  },
+  // v13 / v14: the speaker names a thing and a window shows it
+  demo(s, f) {
+    const list = F.variant === "list", fits = [];
+    const p = view(root, 0, 0, 1080, list ? 920 : 1920); fits.push(show(p, footage(f), s.focus || [.5, .35], list ? 1 : drift(s, f, 1, 1.05)));
+    const win = (parent, x, y, w, h) => {
+      const frame = at(parent, x, y, w, h, { background: "#111", borderRadius: "28px", overflow: "hidden", border: "3px solid #111", boxShadow: "0 18px 50px rgba(0,0,0,.45)" });
+      const src = media(s, f);
+      if (src) { const m = view(frame, 0, 0, w - 6, h - 6); fits.push(show(m, src, s.media_focus, drift(s, f, 1, 1.06))); } else card(frame, s.card || {}, 0, 0, w - 6, h - 6);
+    };
+    if (list) {
+      const panel = at(root, 0, 880, 1080, 1040, { background: "#f1db66", borderRadius: "44px 44px 0 0" });
+      if (F.panel_title) named(fixed(panel, F.panel_title, 54, 36, 972, 48, { color: "#18110c", soft: false }));
+      win(panel, 54, 150, 370, 600);
+      (F.list || []).forEach((row, i) => {
+        const on = i === (s.row || 0), step = Math.min(82, 640 / F.list.length), y = 150 + i * step;
+        if (on) at(panel, 448, y - 6, 590, step - 4, { background: "#18110c", borderRadius: "12px" });
+        const e = at(panel, 462, y + (step - 56) / 2, 570, 44, { fontSize: "40px", lineHeight: "44px", whiteSpace: "nowrap", overflow: "hidden", color: on ? "#f1db66" : i < (s.row || 0) ? "#a39650" : "#18110c" }, "s");
+        e.textContent = `${String(i + 1).padStart(2, "0")}  ${row}`; if (on) named(e);
+      });
+      caption(root, s, f, 750, 58);
+    } else {
+      win(root, 40, 230, 440, 782);
+      if (s.label) { const b = named(at(root, 510, 250, 520, null, { fontSize: "58px", color: "#fff" }, "t a soft")); b.textContent = s.label; }
+      if (s.prompt) { const c = at(root, 54, 1080, 640, null, { background: L.cream, color: L.ink, borderRadius: "24px", padding: "26px 32px", fontSize: "38px", lineHeight: "1.3", position: "absolute" }, "s"); c.textContent = s.prompt.slice(0, Math.max(0, Math.round((f - s.f) * 1.4))); }
+      caption(root, s, f, 1440, 60);
+    }
+    return fits;
+  },
+};
+
+// v17: a chat window of our own around the reel; the words of the chat come from edit.json
+function chatWindow(s, f) {
+  const c = F.chat || {};
+  at(root, 0, 0, 1080, 1920, { background: "repeating-linear-gradient(90deg, #070d18 0 22px, #232340 34px, #070d18 46px)" });
+  if (c.comment) { const b = at(root, 190, 210, 700, null, { background: "#fcfcfc", color: "#111", borderRadius: "30px", padding: "22px 34px", fontSize: "38px", position: "absolute" }, "t s"); b.textContent = c.comment; named(b); }
+  at(root, 70, 370, 940, 1300, { background: "#181a24", borderRadius: "36px" });
+  if (c.message) { const b = at(root, 420, 410, 550, null, { background: "#2a2c30", color: "#eee", borderRadius: "26px", padding: "20px 30px", fontSize: "32px", lineHeight: "1.3", position: "absolute" }, "s"); b.textContent = c.message; }
+  if (c.reply) named(fixed(root, c.reply, 110, 560, 860, 36, { color: "#eee", soft: false, css: { textAlign: "left" } }));
+  const frame = at(root, 270, 630, 540, 960, { borderRadius: "28px", overflow: "hidden" }), stage = at(frame, 0, 0, 1080, 1920, { transform: "scale(.5)" }, "stage");
+  return stage;
+}
+
+window.draw = async f => {
+  const s = F.scenes.findLast(x => x.f <= f) || F.scenes[0];
+  // the old frame stays until the new one is complete: build aside, load, then swap
+  const next = document.createElement("div"); next.style.cssText = "left:0;top:0;width:1080px;height:1920px";
+  const old = root; root = next; document.body.append(next); JOBS = []; NAMED = []; BEHIND = [];
+  const fits = LAYOUT[F.layout](s, f);
+  await Promise.all(JOBS);
+  for (const fit of fits) fit();
+  // words that are not spoken (credit, address): the same in every layout, on their own dark plate so they read on anything
+  for (const it of live(s, f, "text")) named(fixed(root, it.text, 90, it.y ?? 1560, 900, it.size ?? 40, { soft: false, css: { background: "rgba(0,0,0,.6)", borderRadius: "12px", padding: "6px 14px" } }));
+  old.remove();
+};
+
+// ---- what a viewer could not read: outside the safe box, or two texts on each other ----
+window.inspect = () => {
+  const [x0, y0, x1, y1] = F.safe, bad = [], seen = [];
+  for (const e of NAMED) {
+    const range = document.createRange(); range.selectNodeContents(e); const r = range.getBoundingClientRect(); if (!r.width) continue;
+    const name = `„${e.textContent.trim()}”`, k = r.height * .1;
+    if (r.left < x0 - 20 || r.right > x1 + 20 || r.top + k < y0 - 30 || r.bottom - k > y1) bad.push(`${name} iese din zona sigură (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+    for (const [o, other] of seen) if (r.left < o.right - 8 && r.right > o.left + 8 && r.top + k < o.bottom - o.height * .1 && r.bottom - k > o.top + o.height * .1) bad.push(`${name} se suprapune cu ${other}`);
+    seen.push([r, name]);
+  }
+  // a word behind the person must stay readable: the person may hide at most 40% of it (not checked in the chat window, which is scaled)
+  const eye = document.createElement("canvas"); eye.width = 270; eye.height = 480; const look = eye.getContext("2d", { willReadFrequently: true });
+  for (const [e, img, item] of BEHIND) {
+    if (F.variant === "chat" || item.may_hide) continue;
+    const m = img.getBoundingClientRect(); look.clearRect(0, 0, 270, 480); look.drawImage(img, m.left / 4, m.top / 4, m.width / 4, m.height / 4);
+    const px_ = look.getImageData(0, 0, 270, 480).data;
+    for (const span of e.children) {
+      const r = span.getBoundingClientRect(); let n = 0, hid = 0;
+      for (let v = Math.max(0, r.top + r.height * .2); v < Math.min(1919, r.bottom - r.height * .2); v += 8) for (let u = Math.max(0, r.left); u < Math.min(1079, r.right); u += 8) { n++; if (px_[((v / 4 | 0) * 270 + (u / 4 | 0)) * 4 + 3] > 128) hid++; }
+      if (n && hid / n > .4) bad.push(`„${span.textContent}” e acoperit ${Math.round(hid / n * 100)}%`);
+    }
+  }
+  return bad;
+};
+
+root = el(document.body);
+const tag = document.createElement("script"); tag.src = dir + "/film.js"; tag.onerror = () => console.error("film.js is missing: run plan"); document.head.append(tag);
+tag.onload = () => Promise.all(["700 100px Sans", "italic 100px Instrument", "100px Anton"].map(f => document.fonts.load(f))).then(() => {
+  F = window.FILM; L = F.look; window.READY = true;
+});
+</script>

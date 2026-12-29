@@ -1,0 +1,130 @@
+<!doctype html><meta charset="utf-8"><title>kinetic-speaker</title>
+<style>body{margin:0;background:#000}canvas{width:540px;height:960px}</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script src="speaker.js"></script>
+<script src="text.js"></script>
+<script src="stage.js"></script>
+<script>
+'use strict';
+const FILM = window.FILM, W = 1080, H = 1920, FPS = 30;
+const c = document.getElementById('c'), x = c.getContext('2d');
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const WORDS = FILM.captions.flatMap((cap) => cap.words.map((w) => ({ w: w.w, s: cap.t0 + w.d, e: cap.t0 + w.e })));
+
+// ---- acting -------------------------------------------------------------
+// brow [left inner, left outer, right inner, right outer], lids [upper, lower], smile, gaze [x,y], rot [yaw, chin down, roll]
+const FACES = {
+  flat:    { brow: [0, 0, 0, 0], lids: [.36, -.60], smile: .05, gaze: [0, 0], rot: [0, 0, 0], round: 0 },
+  guilty:  { brow: [.09, -.03, .09, -.03], lids: [.26, -.55], smile: -.3, gaze: [0, -.02], rot: [-.06, .13, -.07], round: 0 },
+  worried: { brow: [.12, -.02, .12, -.02], lids: [.55, -.66], smile: -.45, gaze: [0, 0], rot: [.04, .02, .05], round: 0 },
+  shock:   { brow: [.15, .12, .15, .12], lids: [.74, -.76], smile: -.1, gaze: [0, 0], rot: [0, -.07, 0], round: .7 },
+  smug:    { brow: [-.04, .0, .08, .11], lids: [.16, -.45], smile: .7, gaze: [.06, 0], rot: [.14, -.05, .09], round: 0 },
+  aside:   { brow: [.02, .02, .06, .05], lids: [.30, -.55], smile: .15, gaze: [-.34, .04], rot: [.12, .02, -.04], round: 0 },
+  sad:     { brow: [.13, -.06, .13, -.06], lids: [.14, -.52], smile: -.4, gaze: [.04, -.26], rot: [-.08, .17, -.08], round: 0 },
+  imitate: { brow: [.12, .10, .12, .10], lids: [-.28, -.34], smile: .85, gaze: [0, 0], rot: [-.1, -.09, .13], round: 0 },
+  warm:    { brow: [.05, .03, .05, .03], lids: [.24, -.40], smile: .7, gaze: [0, 0], rot: [.05, .03, .06], round: 0 },
+  deadpan: { brow: [-.035, -.01, -.035, -.01], lids: [.15, -.56], smile: -.05, gaze: [0, 0], rot: [0, .04, 0], round: 0 },
+};
+// per hand: elbow, wrist, finger direction u, palm normal n, curl c, p: 2/1 = index finger out
+const restL = { e: [-1.55, -3.55, -.1], w: [-.75, -4.15, .8], u: [.6, -.3, .6], n: [0, -1, 0], c: .35 };
+const mirror = (a) => ({ ...a, e: [-a.e[0], a.e[1], a.e[2]], w: [-a.w[0], a.w[1], a.w[2]], u: [-a.u[0], a.u[1], a.u[2]], n: [-a.n[0], a.n[1], a.n[2]], p: a.p ? 3 - a.p : 0 });
+const rest = [restL, mirror(restL)];
+const shrugL = { e: [-1.6, -3.35, .1], w: [-1.72, -2.62, .95], u: [-.75, .55, .3], n: [.1, .55, .8], c: .18 };
+const holdL = { e: [-1.55, -3.4, .1], w: [-.80, -3.20, 1.15], u: [.75, .1, .5], n: [.6, .1, -.7], c: .45 };
+const POSES = {
+  rest,
+  chest: [restL, { e: [1.62, -3.45, .2], w: [.62, -2.95, .92], u: [-.85, .52, 0], n: [0, 0, -1], c: .14 }],
+  shrug: [shrugL, mirror(shrugL)],
+  one: [restL, { e: [1.62, -3.35, .25], w: [1.52, -2.28, 1.0], u: [-.08, 1, 0], n: [-.2, 0, 1], c: .95, p: 2 }],
+  open: [restL, { e: [1.62, -3.4, .2], w: [1.55, -2.85, 1.15], u: [.4, .75, .35], n: [-.2, .5, .85], c: .22 }],
+  hold: [holdL, mirror(holdL)],
+  hush: [restL, { e: [1.7, -2.9, .5], w: [1.15, -1.62, 1.15], u: [-.45, .9, 0], n: [-.1, 0, 1], c: .9, p: 2 }],
+};
+const LOOK = { Skin: [.47, .255, .155], Hair: [.034, .021, .018], Knit: [.60, .135, .085], Shirt: [.80, .72, .60], Lip: [.42, .105, .10], Iris: [.13, .065, .025], Frame: [.55, .34, .13] };
+
+function mouthAt(t) {
+  const SHAPE = { a: [.95, .25, 0], e: [.55, .29, 0], i: [.38, .29, 0], o: [.72, .19, .6], u: [.40, .17, .85], w: [.3, .16, .9], m: [0, .24, 0], b: [0, .24, 0], p: [0, .24, 0], f: [.1, .25, 0], v: [.1, .25, 0] };
+  for (const w of WORDS) {
+    if (t < w.s || t > w.e) continue;
+    const ch = w.w.toLowerCase().replace(/[^a-z]/g, '') || 'a', p = (t - w.s) / (w.e - w.s) * ch.length - .5;
+    const at = (i) => SHAPE[ch[clamp(i, 0, ch.length - 1)]] || [.3, .24, 0];
+    const i = Math.floor(p), f = clamp(p - i), a = at(i), b = at(i + 1);
+    return [0, 1, 2].map((k) => lerp(a[k], b[k], f));
+  }
+  return null;
+}
+function keyed(keys, t, table, fallback) {
+  const list = Array.isArray(keys) ? keys : [{ t: 0, is: keys || fallback }];
+  let i = 0; while (i + 1 < list.length && list[i + 1].t <= t) i++;
+  const b = table[list[i].is], a = i ? table[list[i - 1].is] : b;
+  if (!b) throw Error('unknown face or pose: ' + list[i].is);
+  return [a, b, ease((t - list[i].t) / .2)];
+}
+const mixDeep = (a, b, k) => Array.isArray(a) ? a.map((v, i) => mixDeep(v, b[i], k)) : typeof a === 'number' ? lerp(a, b ?? a, k) : a && typeof a === 'object' ? Object.fromEntries(Object.keys(b).map((key) => [key, mixDeep(a[key] ?? b[key], b[key], k)])) : b;
+
+function speakerState(s, t, now, frame) {
+  const f = mixDeep(...keyed(s.face, t, FACES, 'flat')), arms = mixDeep(...keyed(s.pose, t, POSES, 'rest'));
+  const m = mouthAt(now), blink = frame % 97 < 4 && f.lids[0] > 0;
+  const bob = m ? .022 * m[0] : 0, breathe = .006 * Math.sin(now * 1.9);
+  const open = m ? m[0] * (s.loud || .85) : Math.max(0, f.round * .45);
+  const half = (m ? m[1] : .245) + f.smile * .045 - f.round * .06 - (m ? 0 : f.round * .04);
+  return {
+    head: [s.cam.x, s.cam.y - breathe * s.cam.s], scale: s.cam.s, yaw: s.cam.yaw || 0,
+    rot: [f.rot[0], f.rot[1] + bob, f.rot[2]],
+    mouth: [clamp(half, .13, .33), open, f.smile * (1 - open * .35), f.round],
+    eyes: [blink ? -.34 : f.lids[0] > 0 ? f.lids[0] + .14 : f.lids[0], f.lids[1] + (f.lids[0] > 0 ? .08 : 0), f.gaze[0], f.gaze[1]], brow: f.brow,
+    light: STAGE.light(s.set), look: LOOK, arms, glasses: false, blush: s.blush ?? .5,
+  };
+}
+
+// ---- frame --------------------------------------------------------------
+function scene(n) {
+  const now = n / FPS; let s = FILM.shots[0];
+  for (const q of FILM.shots) if (now >= q.start - 1e-4) s = q;
+  const t = now - s.start, k = ease(t / s.dur);
+  const push = s.push ?? .025, cam = { ...s.cam, s: s.cam.s * (1 + push * k) };
+  const view = { ...s, cam };
+  const words = WORDS.filter((w) => w.s >= s.start - .1 && w.s < s.start + s.dur).map((w) => ({ ...w, s: w.s - s.start }));
+  return { now, s, t, view, items: TEXT.layout(s, words) };
+}
+function draw(n, label) {
+  const { now, s, t, view, items } = scene(n);
+  const person = Speaker.draw(speakerState(view, t, now, n));
+  STAGE.back(x, view, now);
+  TEXT.draw(x, items.filter((i) => i.z === 'back'), t);
+  // contact shadow of the speaker on the wall behind
+  x.save(); x.globalAlpha = .34; x.filter = 'blur(38px) brightness(0)'; x.drawImage(person, 26, 30); x.restore();
+  x.drawImage(person, 0, 0);
+  const props = STAGE.front(view, now);
+  x.drawImage(props, 0, 0);
+  TEXT.draw(x, items.filter((i) => i.z !== 'back'), t);
+  STAGE.grade(x, s.set, n);
+  const bad = label ? TEXT.check(items, person, props, view) : [];
+  if (bad.length) {                                     // stills only: a clean picture means every check passed
+    x.save(); x.font = '700 30px Sans'; x.fillStyle = '#fff'; x.shadowColor = '#000'; x.shadowBlur = 8;
+    x.fillText(`${label}  ${s.set}`, 30, 60);
+    x.fillStyle = '#ff4040'; bad.forEach((b, i) => x.fillText(b, 30, 100 + i * 38)); x.restore();
+  }
+}
+// every shot, at the moment each word or panel has landed and at the end of the shot (the camera moves in, so cover grows)
+window.audit = () => FILM.shots.flatMap((s) => {
+  const first = Math.round(s.start * FPS), last = first + s.frames - 1, items = scene(first).items;
+  const at = [...new Set([...items.map((i) => Math.min(last, first + Math.ceil((i.t + .17) * FPS))), last])].sort((a, b) => a - b), found = new Map();
+  for (const m of [...TEXT.cutProps(s, STAGE.front), ...TEXT.emptyPanels(items, s.dur)]) found.set(m, first);
+  for (const n of at) {
+    const q = scene(n), person = Speaker.draw(speakerState(q.view, q.t, q.now, n)), props = STAGE.front(q.view, q.now);
+    for (const m of TEXT.check(q.items, person, props, q.view, q.t)) { const key = m.replace(/\d+/g, '#'); if (![...found.keys()].some((o) => o.replace(/\d+/g, '#') === key)) found.set(m, n); }
+  }
+  return [...found].map(([m, n]) => `${s.id} at ${(n / FPS).toFixed(1)} s: ${m}`);
+});
+window.TOTAL = FILM.shots.reduce((a, s) => a + s.frames, 0);
+window.grab = (n, q = .93, label) => { draw(n, label); return c.toDataURL('image/jpeg', q); };
+(async () => {
+  for (const [name, file, weight, style] of [['Slab', 'Anton', '400', 'normal'], ['Serif', 'Serif', '400 900', 'italic'], ['Sans', 'Sans', '700', 'normal'], ['Hand', 'Hand', '400 700', 'normal'], ['Instrument', 'Instrument', '400', 'italic']]) {
+    const f = new FontFace(name, `url(fonts/${file}.ttf)`, { weight, style }); await f.load(); document.fonts.add(f);
+  }
+  window.READY = true;
+})();
+</script>

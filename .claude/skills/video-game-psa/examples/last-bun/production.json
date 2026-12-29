@@ -1,0 +1,1646 @@
+{
+ "title": "The Slow Walker",
+ "cast": {
+  "narrator": {
+   "voice": "bm_george",
+   "speed": 1.17
+  },
+  "pip": {
+   "voice": "bm_george",
+   "look": {
+    "build": "tall",
+    "coat": "#f0b92c",
+    "legs": "#34507e",
+    "hat": "beanie",
+    "hatColor": "#2f8f7a",
+    "hair": "#4a2c22",
+    "backpack": "#d9523f",
+    "skin": "#e8ac82"
+   }
+  },
+  "dot": {
+   "voice": "bf_emma",
+   "speed": 1.18,
+   "caption": "#ff9ad0",
+   "look": {
+    "build": "round",
+    "coat": "#8a4fa8",
+    "legs": "#6a5a70",
+    "hat": "brim",
+    "hatColor": "#2f6f8a",
+    "hair": "#cfd2dc",
+    "bun": true,
+    "glasses": true,
+    "trolley": "#c23a4a",
+    "bunHand": true,
+    "skin": "#d99a78"
+   }
+  },
+  "bo": {
+   "voice": "bm_george",
+   "look": {
+    "build": "round",
+    "coat": "#4f8a54",
+    "legs": "#4a4450",
+    "hat": "beanie",
+    "hatColor": "#b4563a",
+    "hair": "#9a9aa4",
+    "skin": "#b97c58"
+   }
+  },
+  "sam": {
+   "voice": "bm_george",
+   "look": {
+    "build": "tall",
+    "coat": "#c0506a",
+    "legs": "#2e3038",
+    "hair": "#1f1a20",
+    "glasses": true,
+    "skin": "#9a6446"
+   }
+  }
+ },
+ "shots": [
+  {
+   "id": "01",
+   "set": "street",
+   "cam": {
+    "pos": [
+     0.1,
+     2.3,
+     3.2
+    ],
+    "look": [
+     -0.25,
+     1.15,
+     -8
+    ],
+    "pos2": [
+     0.9,
+     2.05,
+     0.4
+    ],
+    "fov": 55,
+    "punch": [
+     {
+      "t": "w:slow",
+      "k": 0.8
+     }
+    ]
+   },
+   "lead": 0.05,
+   "hold": 0,
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Public safety. Module four.|The *slow* *walker.*",
+     "say": "Public safety, module four. The slow walker."
+    }
+   ],
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       0,
+       0,
+       -2.2
+      ],
+      "pose": "walk"
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.5,
+       0,
+       -8.5
+      ],
+      "pose": "shuffle"
+     },
+     {
+      "t": 3.6,
+      "at": [
+       -0.5,
+       0,
+       -9.4
+      ],
+      "over": 3.6,
+      "ease": "linear"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "van",
+     "at": [
+      2.55,
+      -0.14,
+      -16
+     ],
+     "yaw": 0
+    }
+   ],
+   "hud": {
+    "off": true,
+    "title": {
+     "t": 0,
+     "kicker": "PAVEMENT SURVIVAL: MODULE 4",
+     "name": "THE SLOW\nWALKER",
+     "press": "PRESS ANY SNACK"
+    }
+   },
+   "sfx": [
+    {
+     "name": "select",
+     "t": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "02",
+   "set": "street",
+   "cam": {
+    "pos": [
+     1.15,
+     1.55,
+     -19.2
+    ],
+    "look": [
+     -1.35,
+     1.3,
+     -21.6
+    ],
+    "pos2": [
+     0.6,
+     1.5,
+     -20.0
+    ],
+    "fov": 52
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Your mission:|the *last* cinnamon bun."
+    }
+   ],
+   "hold": 0.2,
+   "actors": {},
+   "hud": {
+    "objective": "GET THE LAST BUN",
+    "clock": [
+     42,
+     40
+    ]
+   },
+   "sfx": [
+    {
+     "name": "ding",
+     "t": "w:last",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "set": "street",
+   "cam": {
+    "pos": [
+     1.15,
+     2.5,
+     1.9
+    ],
+    "look": [
+     -0.15,
+     0.85,
+     -3.4
+    ],
+    "fov": 50,
+    "punch": [
+     {
+      "t": "w:detected",
+      "k": 0.82
+     }
+    ]
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "*Threat* detected.",
+     "wait": 0.15
+    }
+   ],
+   "hold": 0.45,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       0.2,
+       0,
+       -0.9
+      ],
+      "pose": "walk"
+     },
+     {
+      "t": "w:threat",
+      "pose": "brake",
+      "mood": "shock",
+      "over": 0.2
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.15,
+       0,
+       -3.3
+      ],
+      "pose": "shuffle"
+     },
+     {
+      "t": 3,
+      "at": [
+       -0.15,
+       0,
+       -3.9
+      ],
+      "over": 3,
+      "ease": "linear"
+     }
+    ]
+   },
+   "props": [
+    {
+     "kind": "van",
+     "at": [
+      2.55,
+      -0.14,
+      -14
+     ],
+     "yaw": 0
+    }
+   ],
+   "hud": {
+    "objective": "AVOID THE THREAT",
+    "clock": [
+     36,
+     34
+    ],
+    "patience": [
+     {
+      "v": 10
+     },
+     {
+      "t": "w:detected",
+      "v": 9
+     }
+    ],
+    "tags": [
+     {
+      "who": "dot",
+      "text": "SLOW WALKER",
+      "t": "w:threat"
+     }
+    ]
+   },
+   "sfx": [
+    {
+     "name": "alert",
+     "t": "w:threat",
+     "gain": 0.45
+    },
+    {
+     "name": "scratch",
+     "t": "w:threat",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "set": "street",
+   "cam": {
+    "pos": [
+     1.2,
+     1.3,
+     -6.7
+    ],
+    "look": [
+     -0.25,
+     0.98,
+     -3.6
+    ],
+    "pos2": [
+     1.0,
+     1.25,
+     -6.3
+    ],
+    "fov": 46
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Adults average|one point three|metres per second."
+    }
+   ],
+   "hold": 0.1,
+   "actors": {
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.25,
+       0,
+       -3.9
+      ],
+      "yaw": 180,
+      "pose": "shuffle",
+      "mood": "happy"
+     },
+     {
+      "t": 5,
+      "at": [
+       -0.25,
+       0,
+       -4.7
+      ],
+      "over": 5,
+      "ease": "linear"
+     }
+    ]
+   },
+   "hud": {
+    "objective": "STUDY THE THREAT",
+    "clock": [
+     34,
+     30
+    ],
+    "from": 9,
+    "speed": {
+     "t": 0,
+     "label": "NORMAL ADULT",
+     "values": [
+      {
+       "v": 0
+      },
+      {
+       "t": "w:one",
+       "v": 1.3,
+       "over": 0.5
+      }
+     ]
+    }
+   },
+   "sfx": [
+    {
+     "name": "count",
+     "t": "w:one",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "set": "street",
+   "cam": {
+    "pos": [
+     0.55,
+     1.15,
+     -6.6
+    ],
+    "look": [
+     -0.25,
+     1.0,
+     -3.9
+    ],
+    "fov": 42,
+    "punch": [
+     {
+      "t": "line1",
+      "k": 0.88
+     }
+    ]
+   },
+   "lead": 0.3,
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "This one does *not.*"
+    }
+   ],
+   "hold": 0.4,
+   "actors": {
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.25,
+       0,
+       -4.2
+      ],
+      "yaw": 180,
+      "pose": "peek",
+      "mood": "dreamy"
+     },
+     {
+      "t": "line1.end",
+      "yaw": 150,
+      "mood": "smug",
+      "over": 0.2
+     }
+    ]
+   },
+   "hud": {
+    "objective": "STUDY THE THREAT",
+    "clock": [
+     29,
+     28
+    ],
+    "from": 9,
+    "speed": {
+     "t": 0,
+     "label": "THIS ONE",
+     "note": "STOPPED. FOR A LEAF.",
+     "values": [
+      {
+       "v": 1.3
+      },
+      {
+       "t": "w:this",
+       "v": 0.02,
+       "over": 0.7
+      }
+     ]
+    }
+   },
+   "sfx": [
+    {
+     "name": "womp",
+     "t": "w:not",
+     "gain": 0.45
+    }
+   ],
+   "music": false
+  },
+  {
+   "id": "06",
+   "set": "street",
+   "cam": {
+    "pos": [
+     1.25,
+     1.75,
+     -18.9
+    ],
+    "look": [
+     -1.0,
+     1.15,
+     -21.5
+    ],
+    "fov": 52
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Rule one:|never stop|at a shop window."
+    }
+   ],
+   "hold": 0.35,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       -0.45,
+       0,
+       -21.0
+      ],
+      "yaw": -90,
+      "pose": "gaze",
+      "mood": "dreamy"
+     }
+    ]
+   },
+   "hud": {
+    "objective": "LEARN THE RULE",
+    "clock": [
+     28,
+     26
+    ],
+    "from": 9,
+    "rule": {
+     "n": 1,
+     "text": "NEVER STOP\nAT A SHOP WINDOW",
+     "t": "w:never"
+    },
+    "cross": {
+     "t": "w:window",
+     "at": [
+      520,
+      1070
+     ],
+     "r": 180
+    }
+   },
+   "sfx": [
+    {
+     "name": "blip",
+     "t": "w:never",
+     "gain": 0.4
+    },
+    {
+     "name": "slam",
+     "t": "w:window",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "set": "map",
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Go left. Go right.|She simply *knows.*"
+    }
+   ],
+   "hold": 0.3,
+   "map": {
+    "them": "HER",
+    "you": [
+     {
+      "x": 0
+     },
+     {
+      "t": 0.35,
+      "x": -1.1,
+      "over": 0.3
+     },
+     {
+      "t": 0.95,
+      "x": 1.1,
+      "over": 0.3
+     },
+     {
+      "t": 1.55,
+      "x": -1.1,
+      "over": 0.3
+     },
+     {
+      "t": 2.15,
+      "x": 0.9,
+      "over": 0.25
+     },
+     {
+      "t": 2.7,
+      "x": -0.3,
+      "over": 0.25
+     }
+    ]
+   },
+   "hud": {
+    "objective": "CONFUSE THE THREAT",
+    "clock": [
+     20,
+     18
+    ],
+    "patience": [
+     {
+      "v": 5
+     },
+     {
+      "t": 2,
+      "v": 4
+     }
+    ]
+   },
+   "sfx": [
+    {
+     "name": "blip",
+     "t": 0.35,
+     "gain": 0.35
+    },
+    {
+     "name": "blip",
+     "t": 0.95,
+     "gain": 0.35
+    },
+    {
+     "name": "blip",
+     "t": 1.55,
+     "gain": 0.35
+    },
+    {
+     "name": "blip",
+     "t": 2.15,
+     "gain": 0.35
+    },
+    {
+     "name": "blip",
+     "t": 2.7,
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "set": "street",
+   "cam": {
+    "pos": [
+     0.2,
+     2.75,
+     1.0
+    ],
+    "look": [
+     0,
+     0.9,
+     -4
+    ],
+    "fov": 50,
+    "punch": [
+     {
+      "t": "w:friend",
+      "k": 0.84
+     }
+    ]
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "*Warning.* She has met|a *friend.*"
+    }
+   ],
+   "hold": 0.5,
+   "light": "alarm",
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       0.25,
+       0,
+       -1.7
+      ],
+      "pose": "idle",
+      "mood": "shock"
+     },
+     {
+      "t": "w:friend",
+      "pose": "brake",
+      "over": 0.2
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.62,
+       0,
+       -4.2
+      ],
+      "yaw": 165,
+      "pose": "idle",
+      "mood": "happy"
+     },
+     {
+      "t": "w:met",
+      "yaw": 110,
+      "pose": "wave",
+      "over": 0.3
+     }
+    ],
+    "bo": [
+     {
+      "t": 0,
+      "at": [
+       0.62,
+       0,
+       -5.6
+      ],
+      "yaw": 0,
+      "pose": "shuffle"
+     },
+     {
+      "t": "w:she",
+      "at": [
+       0.62,
+       0,
+       -4.2
+      ],
+      "over": 0.9
+     },
+     {
+      "t": "w:friend",
+      "yaw": -75,
+      "pose": "cheer",
+      "mood": "happy",
+      "over": 0.2
+     }
+    ]
+   },
+   "hud": {
+    "objective": "PAVEMENT: CLOSED",
+    "fail": true,
+    "clock": [
+     17,
+     15
+    ],
+    "patience": [
+     {
+      "v": 4
+     },
+     {
+      "t": "w:friend",
+      "v": 2
+     }
+    ],
+    "tags": [
+     {
+      "who": "bo",
+      "text": "FINAL BOSS: BOTH",
+      "t": "w:friend"
+     }
+    ],
+    "toast": {
+     "t": "w:friend+0.2",
+     "text": "THEY ARE NOW CHATTING",
+     "color": "#ff5247"
+    }
+   },
+   "shake": [
+    {
+     "t": "w:friend",
+     "for": 0.35,
+     "amp": 0.07
+    }
+   ],
+   "sfx": [
+    {
+     "name": "alert",
+     "t": "w:warning",
+     "gain": 0.45
+    },
+    {
+     "name": "slam",
+     "t": "w:friend",
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "set": "street",
+   "cam": {
+    "pos": [
+     0.15,
+     1.7,
+     -4.75
+    ],
+    "look": [
+     0.45,
+     1.45,
+     -2.2
+    ],
+    "pos2": [
+     0.2,
+     1.65,
+     -4.5
+    ],
+    "fov": 54,
+    "punch": [
+     {
+      "t": "w:kerb",
+      "k": 0.86
+     },
+     {
+      "t": "w:say",
+      "k": 1.18
+     }
+    ]
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Only one way. The *kerb.*|Say the magic word."
+    }
+   ],
+   "hold": 0.45,
+   "light": "alarm",
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       0.45,
+       0,
+       -2.6
+      ],
+      "pose": "idle",
+      "mood": "angry"
+     },
+     {
+      "t": "w:say",
+      "pose": "sorry",
+      "mood": "flat",
+      "over": 0.2
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.6,
+       0,
+       -4.4
+      ],
+      "yaw": 100,
+      "pose": "wave",
+      "mood": "happy"
+     }
+    ],
+    "bo": [
+     {
+      "t": 0,
+      "at": [
+       0.6,
+       0,
+       -4.4
+      ],
+      "yaw": -80,
+      "pose": "idle",
+      "mood": "happy"
+     }
+    ]
+   },
+   "hud": {
+    "objective": "USE THE KERB",
+    "clock": [
+     14,
+     11
+    ],
+    "patience": [
+     {
+      "v": 2
+     }
+    ],
+    "toast": {
+     "t": "w:kerb",
+     "text": "WARNING: LIVE TRAFFIC",
+     "for": 1.2,
+     "color": "#ff5247"
+    },
+    "prompt": {
+     "t": "w:say",
+     "text": "PRESS  Q  TO SAY \"SORRY\"",
+     "press": "end-0.3"
+    }
+   },
+   "sfx": [
+    {
+     "name": "riser",
+     "t": "w:kerb",
+     "gain": 0.4
+    },
+    {
+     "name": "select",
+     "t": "end-0.3",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "set": "street",
+   "cam": {
+    "pos": [
+     4.1,
+     1.5,
+     -2.2
+    ],
+    "look": [
+     0.8,
+     1.0,
+     -4.5
+    ],
+    "pos2": [
+     4.3,
+     1.6,
+     -5.2
+    ],
+    "look2": [
+     0.8,
+     1.0,
+     -7.2
+    ],
+    "fov": 56
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "*Go!* Go! Go!",
+     "speed": 1.2
+    }
+   ],
+   "hold": 0.75,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       1.05,
+       0,
+       -2.6
+      ],
+      "pose": "run",
+      "mood": "angry"
+     },
+     {
+      "t": "w:go#2",
+      "pose": "jump",
+      "mood": "shock",
+      "over": 0.12
+     },
+     {
+      "t": "w:go#2",
+      "at": [
+       2.0,
+       0,
+       -4.4
+      ],
+      "over": 0.45,
+      "ease": "linear"
+     },
+     {
+      "t": "w:go#2+0.45",
+      "at": [
+       1.2,
+       0,
+       -5.8
+      ],
+      "over": 0.4,
+      "ease": "linear"
+     },
+     {
+      "t": "w:go#2+0.8",
+      "pose": "run",
+      "over": 0.12
+     },
+     {
+      "t": "w:go#2+0.85",
+      "at": [
+       0.6,
+       0,
+       -8
+      ],
+      "over": 0.8,
+      "ease": "linear"
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.6,
+       0,
+       -4.4
+      ],
+      "yaw": 100,
+      "pose": "wave",
+      "mood": "happy"
+     }
+    ],
+    "bo": [
+     {
+      "t": 0,
+      "at": [
+       0.5,
+       0,
+       -4.4
+      ],
+      "yaw": -80,
+      "pose": "idle",
+      "mood": "happy"
+     },
+     {
+      "t": "w:go#2+0.2",
+      "yaw": 40,
+      "mood": "shock",
+      "over": 0.2
+     }
+    ]
+   },
+   "hud": {
+    "objective": "RUN",
+    "clock": [
+     10,
+     9
+    ],
+    "patience": [
+     {
+      "v": 2
+     }
+    ]
+   },
+   "sfx": [
+    {
+     "name": "whoosh",
+     "t": "w:go#2",
+     "gain": 0.7
+    },
+    {
+     "name": "step",
+     "t": "w:go#2+0.85",
+     "gain": 0.6
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "set": "street",
+   "cam": {
+    "pos": [
+     0.2,
+     1.6,
+     -13.0
+    ],
+    "look": [
+     0.05,
+     1.65,
+     -8
+    ],
+    "fov": 50
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "*Outstanding.* You are free."
+    }
+   ],
+   "hold": 0.45,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       0,
+       0,
+       -8.2
+      ],
+      "yaw": 180,
+      "pose": "cheer",
+      "mood": "happy"
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.6,
+       0,
+       -4.4
+      ],
+      "yaw": 100,
+      "pose": "wave"
+     }
+    ],
+    "bo": [
+     {
+      "t": 0,
+      "at": [
+       0.5,
+       0,
+       -4.4
+      ],
+      "yaw": -80
+     }
+    ]
+   },
+   "hud": {
+    "objective": "FREEDOM",
+    "clock": [
+     9,
+     8
+    ],
+    "patience": [
+     {
+      "v": 2
+     },
+     {
+      "t": 0.2,
+      "v": 10,
+      "over": 0.6
+     }
+    ],
+    "stamp": {
+     "t": "w:outstanding",
+     "text": "PAVEMENT\nCLEARED",
+     "color": "#6ff0b4",
+     "y": 650
+    }
+   },
+   "sfx": [
+    {
+     "name": "fanfare",
+     "t": "w:outstanding",
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "set": "street",
+   "cam": {
+    "pos": [
+     1.15,
+     1.6,
+     -19.0
+    ],
+    "look": [
+     -1.05,
+     1.15,
+     -21.2
+    ],
+    "pos2": [
+     0.95,
+     1.58,
+     -19.25
+    ],
+    "fov": 52
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Your *bun.*|Look at it.|*Beautiful.*",
+     "speed": 1.0
+    }
+   ],
+   "hold": 0.2,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       -0.45,
+       0,
+       -20.18
+      ],
+      "yaw": -90,
+      "pose": "walk",
+      "mood": "happy"
+     },
+     {
+      "t": "w:your",
+      "pose": "gaze",
+      "mood": "dreamy",
+      "over": 0.3
+     }
+    ]
+   },
+   "hud": {
+    "objective": "GET THE LAST BUN",
+    "clock": [
+     7,
+     4
+    ],
+    "toast": {
+     "t": "w:beautiful",
+     "text": "RULE 1 BROKEN",
+     "color": "#ff5247"
+    }
+   },
+   "sfx": [
+    {
+     "name": "shimmer",
+     "t": "w:bun",
+     "gain": 0.35
+    },
+    {
+     "name": "alert",
+     "t": "w:beautiful",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "set": "street",
+   "cam": {
+    "pos": [
+     0.55,
+     1.75,
+     -24.6
+    ],
+    "look": [
+     -0.45,
+     1.0,
+     -20.4
+    ],
+    "fov": 50
+   },
+   "lines": [
+    {
+     "who": "dot",
+     "text": "*Excuse* me, dear.|Some of us are in a *hurry.*",
+     "wait": 0.25
+    }
+   ],
+   "hold": 0.25,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       -0.85,
+       0,
+       -21.3
+      ],
+      "yaw": -90,
+      "pose": "gaze",
+      "mood": "dreamy"
+     },
+     {
+      "t": "w:excuse+0.3",
+      "yaw": 40,
+      "pose": "brake",
+      "mood": "shock",
+      "over": 0.25
+     },
+     {
+      "t": "w:hurry",
+      "yaw": 0,
+      "over": 0.2
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       0.25,
+       0,
+       -15
+      ],
+      "yaw": 180,
+      "pose": "run",
+      "mood": "angry"
+     },
+     {
+      "t": "w:excuse",
+      "at": [
+       0.25,
+       0,
+       -18.6
+      ],
+      "over": 0.6,
+      "ease": "linear"
+     },
+     {
+      "t": "w:excuse+0.6",
+      "at": [
+       0.3,
+       0,
+       -22.6
+      ],
+      "over": 1.0,
+      "ease": "linear"
+     },
+     {
+      "t": "w:excuse+1.6",
+      "at": [
+       -0.9,
+       0,
+       -24.6
+      ],
+      "over": 0.7,
+      "ease": "linear"
+     }
+    ]
+   },
+   "hud": {
+    "objective": "GET THE LAST BUN",
+    "clock": [
+     3,
+     1
+    ]
+   },
+   "shake": [
+    {
+     "t": "w:excuse+0.7",
+     "for": 0.5,
+     "amp": 0.09
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "t": "w:excuse+0.5",
+     "gain": 0.9
+    },
+    {
+     "name": "whoosh",
+     "t": "w:excuse+1.1",
+     "gain": 0.6
+    },
+    {
+     "name": "squeak",
+     "t": "w:excuse+1.3",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "set": "shop",
+   "cam": {
+    "pos": [
+     0.15,
+     1.6,
+     2.7
+    ],
+    "look": [
+     -0.15,
+     1.4,
+     -0.8
+    ],
+    "pos2": [
+     0.05,
+     1.55,
+     2.3
+    ],
+    "fov": 50
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "*Gone.*",
+     "wait": 0.5
+    }
+   ],
+   "hold": 0.9,
+   "gone": "w:gone-0.3",
+   "actors": {
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.4,
+       0,
+       0.1
+      ],
+      "yaw": 180,
+      "pose": "idle",
+      "mood": "happy"
+     },
+     {
+      "t": "w:gone-0.3",
+      "pose": "eat",
+      "bun": 1,
+      "yaw": 15,
+      "mood": "smug",
+      "over": 0.2
+     }
+    ]
+   },
+   "hud": {
+    "objective": "GET THE LAST BUN",
+    "fail": true,
+    "clock": [
+     0,
+     0
+    ],
+    "patience": [
+     {
+      "v": 0
+     }
+    ],
+    "stamp": {
+     "t": "w:gone",
+     "text": "SOLD OUT",
+     "y": 620
+    }
+   },
+   "sfx": [
+    {
+     "name": "pop",
+     "t": "w:gone",
+     "gain": 0.6
+    },
+    {
+     "name": "chew",
+     "t": "w:gone+0.3",
+     "gain": 0.4
+    }
+   ],
+   "music": false
+  },
+  {
+   "id": "15",
+   "set": "street",
+   "nobun": true,
+   "cam": {
+    "pos": [
+     1.3,
+     1.9,
+     -17.4
+    ],
+    "look": [
+     -0.45,
+     1.75,
+     -21.4
+    ],
+    "pos2": [
+     1.25,
+     2.1,
+     -16.6
+    ],
+    "fov": 56
+   },
+   "lead": 0.3,
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "",
+     "say": "Module failed."
+    }
+   ],
+   "hold": 0.45,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       -0.6,
+       0,
+       -21.2
+      ],
+      "yaw": 25,
+      "pose": "slump",
+      "mood": "sad"
+     }
+    ]
+   },
+   "hud": {
+    "off": true,
+    "card": {
+     "t": 0,
+     "title": "MODULE FAILED",
+     "rows": [
+      [
+       "TIME WASTED",
+       "38 s"
+      ],
+      [
+       "BUNS",
+       "0"
+      ],
+      [
+       "SORRIES",
+       "1"
+      ]
+     ],
+     "verdict": "RULE 1. YOU HAD ONE JOB."
+    }
+   },
+   "sfx": [
+    {
+     "name": "fail",
+     "t": 0,
+     "gain": 0.6
+    }
+   ],
+   "music": false
+  },
+  {
+   "id": "16",
+   "set": "street",
+   "nobun": true,
+   "cam": {
+    "pos": [
+     0.55,
+     1.95,
+     -15.6
+    ],
+    "look": [
+     -0.25,
+     1.6,
+     -20
+    ],
+    "fov": 52
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "*You* are now|the slow walker.",
+     "wait": 0.1
+    }
+   ],
+   "hold": 1.2,
+   "actors": {
+    "pip": [
+     {
+      "t": 0,
+      "at": [
+       -0.15,
+       0,
+       -19.9
+      ],
+      "yaw": 0,
+      "pose": "slump",
+      "mood": "sad"
+     },
+     {
+      "t": 6,
+      "at": [
+       -0.15,
+       0,
+       -18.9
+      ],
+      "over": 6,
+      "ease": "linear"
+     }
+    ],
+    "bo": [
+     {
+      "t": 0,
+      "at": [
+       -0.6,
+       0,
+       -21.4
+      ],
+      "yaw": 0,
+      "pose": "brake",
+      "mood": "angry"
+     }
+    ],
+    "sam": [
+     {
+      "t": 0,
+      "at": [
+       0.6,
+       0,
+       -21.6
+      ],
+      "yaw": 0,
+      "pose": "peek",
+      "mood": "angry"
+     }
+    ],
+    "dot": [
+     {
+      "t": 0,
+      "at": [
+       -0.62,
+       0,
+       -18.9
+      ],
+      "yaw": 15,
+      "pose": "eat",
+      "bun": 1,
+      "mood": "smug"
+     }
+    ]
+   },
+   "hud": {
+    "objective": "MOVE ASIDE",
+    "fail": true,
+    "patience": [
+     {
+      "v": 0
+     }
+    ],
+    "tags": [
+     {
+      "who": "pip",
+      "text": "SLOW WALKER",
+      "t": "w:slow"
+     }
+    ],
+    "stamp": {
+     "t": "w:walker+0.35",
+     "text": "PLAYER 1\nBLOCKING",
+     "y": 640
+    }
+   },
+   "sfx": [
+    {
+     "name": "alert",
+     "t": "w:slow",
+     "gain": 0.4
+    },
+    {
+     "name": "womp",
+     "t": "w:walker+0.35",
+     "gain": 0.45
+    },
+    {
+     "name": "blip",
+     "t": "end-0.5",
+     "gain": 0.3
+    }
+   ],
+   "music": false
+  }
+ ]
+}

@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Suite</title>
+<link rel="icon" href="icon.svg">
+<script>
+// Before the first paint, so a saved theme does not flash.
+try { const t = localStorage.getItem("studio-tema"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10.8 9.5v5l3.4-2.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><path d="M7 12h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5l3 3L9 18z"/></symbol>
+  <symbol id="i-agent" viewBox="0 0 24 24"><circle cx="6.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M6.5 8.5V14a4 4 0 0 0 4 4H15"/></symbol>
+  <symbol id="i-deny" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.5M12 17v.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4 3.5 3 3-2.5 5 4"/><circle cx="14.5" cy="9" r="1.2"/></symbol>
+  <symbol id="i-slash" viewBox="0 0 24 24"><path d="M15 5L9 19"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5.5M6 11.5l6-6 6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7.5" y="7.5" width="9" height="9" rx="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4.500V15M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.500L12 5l8 6.500M6.500 10v9h11v-9"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.500 7h.01M4.500 12h.01M4.500 17h.01"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M5 10v4M9 7v10M13 4.500v15M17 8v8M21 10.500v3"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.7 0 2.8-1.200 3.600-2.700M13.200 9.700C14 8.200 15.200 7 17 7h3M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></symbol>
+</svg>
+
+<button type="button" class="skip" id="skip">Sari la conținut</button>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <button type="button" class="icon" id="menuOpen" aria-label="Deschide meniul" aria-expanded="false" aria-controls="side"><svg><use href="#i-menu"/></svg></button>
+    <span class="topbar-title" id="topTitle"></span>
+    <a class="button quiet" id="topSwitch" href="#chat"></a>
+  </header>
+
+  <nav class="side" id="side" aria-label="Meniu">
+    <div class="side-head">
+      <span class="brand">Studio Suite</span>
+      <button type="button" class="icon" id="menuClose" aria-label="Închide meniul"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <a class="side-link" href="#acasa" data-nav="acasa"><svg><use href="#i-home"/></svg>Acasă</a>
+    <a class="side-link" href="#serie" data-nav="serie"><svg><use href="#i-list"/></svg>Serie de filme</a>
+    <div class="segments directions" role="group" aria-label="Direcția">
+      <a href="#nou" data-direction="shorts">Shorts</a>
+      <a href="#montaj" data-direction="montaj">Montaj</a>
+      <a href="#reclame" data-direction="reclame">Reclame</a>
+    </div>
+    <a class="side-link" id="sideNew" href="#nou" data-nav="nou"><svg><use href="#i-plus"/></svg><span id="sideNewName">Film nou</span></a>
+    <div class="side-lists">
+      <h2 id="sideFilms">Filme</h2>
+      <ul id="films" aria-labelledby="sideFilms"></ul>
+      <h2 id="sideTalks">Conversații</h2>
+      <a class="side-link" href="#chat/nou" data-nav="chat/nou"><svg><use href="#i-chat"/></svg>Conversație nouă</a>
+      <ul id="talks" aria-labelledby="sideTalks"></ul>
+      <p class="note side-note" id="talksNote" hidden></p>
+    </div>
+    <a class="side-link" href="#voce" data-nav="voce"><svg><use href="#i-sound"/></svg>Voce ElevenLabs</a>
+    <fieldset class="segments theme" id="theme">
+      <legend class="hidden-text">Tema</legend>
+      <label><input type="radio" name="theme" value=""><span>Sistem</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Deschisă</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Închisă</span></label>
+    </fieldset>
+  </nav>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="page-failure" id="failure" role="alert" hidden>
+    <svg><use href="#i-alert"/></svg><p id="failureText"></p>
+    <button type="button" class="button" id="retry">Încearcă din nou</button>
+    <a class="button" href="#acasa">Mergi la Acasă</a>
+  </div>
+
+  <!-- 0. Acasă: what waits for the user, what is being made, where to start -->
+  <main class="view" id="view-acasa" hidden>
+    <div class="center">
+      <div class="page-head"><h1 tabindex="-1">Acasă</h1></div>
+      <p class="lead" id="homeLead"></p>
+      <div class="starts">
+        <a class="start" href="#nou"><strong>Short nou</strong><span class="note">Dintr-o idee, sau fără. Claude scrie și face tot.</span></a>
+        <a class="start" href="#montaj"><strong>Montaj nou</strong><span class="note">Dintr-o filmare de-a ta.</span></a>
+        <a class="start" href="#reclame"><strong>Reclamă nouă</strong><span class="note">Dintr-un produs și o promisiune.</span></a>
+      </div>
+      <section id="homeNow" aria-labelledby="h-now" hidden><h2 class="small-head" id="h-now">Se lucrează acum</h2><ul class="rows" id="nowRows"></ul></section>
+      <section id="homeNeed" aria-labelledby="h-need" hidden><h2 class="small-head" id="h-need">Te așteaptă pe tine</h2>
+        <div id="needRows"></div>
+        <button type="button" class="button quiet" id="needAll" hidden></button></section>
+    </div>
+  </main>
+
+  <!-- 0b. Serie: films made one after another, and the daily ones -->
+  <main class="view" id="view-serie" hidden>
+    <div class="center">
+      <div class="page-head"><h1 tabindex="-1">Serie de filme</h1>
+        <button type="button" class="button primary" id="seriesRun">Pornește seria</button></div>
+      <p class="lead">Claude face filmele pe rând, unul singur odată. Unde e nevoie de tine, lasă filmul și trece la următorul.</p>
+      <p class="outdated" id="seriesNote" role="status" hidden></p>
+      <ol class="rows" id="seriesRows"></ol>
+      <h2 class="small-head">Adaugă în serie</h2>
+      <form class="project-like" id="seriesForm" novalidate>
+        <div class="segments" role="group" aria-label="Direcția">
+          <label><input type="radio" name="kind" value="shorts" checked><span>Short</span></label>
+          <label><input type="radio" name="kind" value="montaj"><span>Montaj</span></label>
+          <label><input type="radio" name="kind" value="reclame"><span>Reclamă</span></label>
+        </div>
+        <div id="seriesShort">
+          <div class="field"><label for="s-type">Designul sau stilul</label><select id="s-type"></select></div>
+          <fieldset class="field"><legend>Limba</legend>
+            <div class="segments">
+              <label><input type="radio" name="language" value="en" checked><span>Engleză</span></label>
+              <label><input type="radio" name="language" value="ro"><span>Română</span></label>
+            </div></fieldset>
+          <div class="field"><label for="s-idea">Ideea <span class="opt">opțional</span></label>
+            <textarea id="s-idea" rows="2" maxlength="1000" aria-describedby="s-ideaNote"></textarea>
+            <p class="note" id="s-ideaNote">Dacă rămâne goală, Claude caută singur una nouă.</p></div>
+        </div>
+        <div id="seriesSaved" hidden>
+          <div class="field"><label for="s-film">Dosarul salvat</label><select id="s-film"></select>
+            <p class="note" id="s-filmNote"></p></div>
+        </div>
+        <p class="error" id="seriesError" role="alert" hidden></p>
+        <div class="project-end"><button type="submit" class="button" id="seriesAdd">Adaugă în serie</button></div>
+      </form>
+      <h2 class="small-head">Filme în fiecare zi</h2>
+      <form class="project-like" id="dailyForm" novalidate>
+        <label class="switch"><input type="checkbox" role="switch" id="dailyOn"><span>Fă shorts singur, zilnic</span></label>
+        <p class="note" id="dailyNote"></p>
+        <div class="pair">
+          <div class="field"><label for="dailyLimit">Cel mult pe zi</label><select id="dailyLimit"></select></div>
+          <div class="field"><label for="dailyLanguage">Limba</label><select id="dailyLanguage"><option value="en">Engleză</option><option value="ro">Română</option></select></div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 1. Film nou -->
+  <main class="view" id="view-nou" hidden>
+    <div class="center">
+      <div class="page-head">
+        <h1 tabindex="-1">Film nou</h1>
+        <button type="button" class="button" id="surprise"><svg><use href="#i-shuffle"/></svg>Surprinde-mă</button>
+        <a class="button" href="#stil/shorts"><svg><use href="#i-plus"/></svg>Stil nou</a>
+      </div>
+      <p class="lead" id="designNote">Alege designul. Restul poate rămâne gol.</p>
+      <p class="note">„Implementat, neprobat”: Claude știe să-l facă, dar nu are încă niciun film. Primul rezultat cere mai multă atenție.</p>
+      <fieldset class="design-groups" id="designs" aria-describedby="designNote">
+        <legend class="hidden-text">Designul filmului</legend>
+      </fieldset>
+      <!-- Phone only: the form is below the designs. -->
+      <div class="continue"><button type="button" class="button primary wide" id="continue">Continuă</button></div>
+    </div>
+
+    <aside class="panel recipe" id="recipe" tabindex="-1" aria-label="Detaliile filmului">
+      <div class="segments" role="group" aria-label="Cine scrie povestea">
+        <a href="#nou" data-mode="auto">Scrie Claude</a>
+        <a href="#nou/ideea" data-mode="own">Am ideea mea</a>
+      </div>
+
+      <div class="chosen" data-chosen></div>
+      <details class="more" id="lookBox"><summary><svg><use href="#i-chevron"/></svg><span id="lookName"></span></summary>
+        <p class="note">Opțional: apropie filmul de una dintre referințele tale. E o îndrumare, nu o copie.</p>
+        <div class="style-list" id="looks"></div></details>
+      <form id="autoForm" novalidate>
+        <div class="field">
+          <label for="direction">Ideea <span class="opt">opțional</span></label>
+          <textarea id="direction" name="direction" rows="3" maxlength="1000" aria-describedby="directionNote"></textarea>
+          <p class="note" id="directionNote">Dacă rămâne goală, Claude caută singur o idee nouă, pe care nu ai mai folosit‑o.</p>
+        </div>
+        <div class="field">
+          <label for="character">Personaj <span class="opt">opțional</span></label>
+          <input id="character" name="character" maxlength="200">
+        </div>
+        <fieldset class="field"><legend>Limba</legend>
+          <div class="segments">
+            <label><input type="radio" name="language" value="en" checked><span>Engleză</span></label>
+            <label><input type="radio" name="language" value="ro"><span>Română</span></label>
+          </div>
+          <p class="note">Vocile locale nu știu română. Pentru română alege voci ElevenLabs, care consumă credite.</p></fieldset>
+        <fieldset class="field">
+          <legend>Lungime</legend>
+          <div class="segments">
+            <label><input type="radio" name="length" value="auto" checked><span>Potrivită</span></label>
+            <label><input type="radio" name="length" value="short"><span>Mai scurt</span></label>
+            <label><input type="radio" name="length" value="long"><span>Mai lung</span></label>
+          </div>
+          <p class="note" id="lengthNote"></p>
+        </fieldset>
+        <div class="field" id="writerBox" hidden>
+          <label for="writer">Cine scrie textul</label>
+          <select id="writer" name="writer"><option value="">Claude</option></select>
+          <p class="note">Alt agent scrie doar replicile. Le aprobi, apoi Claude face filmul.</p>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" role="switch" id="showLines" name="showLines">
+            <span>Arată-mi replicile înainte de voci</span></label>
+          <p class="note" id="switchNote"></p>
+        </div>
+        <div class="submit"><p class="note">Claude lucrează singur și consumă din abonament. Îl poți opri din conversație.</p>
+          <button type="submit" class="button primary wide" id="makeFilm">Fă filmul</button></div>
+      </form>
+
+      <!-- Same fields and limits as the existing "Idee proprie" form (ideas.py). -->
+      <form id="ownForm" novalidate hidden>
+        <fieldset class="field">
+          <legend>Ce ai deja</legend>
+          <div class="segments">
+            <label><input type="radio" name="kind" value="context" checked><span>O idee</span></label>
+            <label><input type="radio" name="kind" value="lines"><span>Replicile</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="field"><legend>Limba</legend>
+          <div class="segments">
+            <label><input type="radio" name="language" value="en" checked><span>Engleză</span></label>
+            <label><input type="radio" name="language" value="ro"><span>Română</span></label>
+          </div>
+          <p class="note">Vocile locale nu știu română. Pentru română alege voci ElevenLabs, care consumă credite.</p></fieldset>
+        <div class="field">
+          <label for="title">Titlu</label>
+          <input id="title" name="title" maxlength="100" required aria-describedby="titleError">
+          <p class="error" id="titleError" hidden></p>
+        </div>
+        <div class="field">
+          <label for="context" id="contextLabel">Ce s-a întâmplat</label>
+          <textarea id="context" name="context" rows="6" maxlength="8000" required aria-describedby="contextNote contextError"></textarea>
+          <p class="note" id="contextNote"></p>
+          <p class="error" id="contextError" hidden></p>
+        </div>
+        <label class="switch field" id="keepField" hidden><input type="checkbox" role="switch" name="keepExact" checked>
+          <span>Păstrează replicile exact</span></label>
+        <details class="more">
+          <summary><svg><use href="#i-chevron"/></svg>Mai multe detalii</summary>
+          <div class="field"><label for="characters">Personajele</label>
+            <textarea id="characters" name="characters" rows="2" maxlength="1000"></textarea></div>
+          <div class="field"><label for="ending">Cum se termină</label>
+            <textarea id="ending" name="ending" rows="2" maxlength="1000"></textarea></div>
+          <div class="field"><label for="mustHave">Ce nu trebuie să lipsească</label>
+            <textarea id="mustHave" name="mustHave" rows="2" maxlength="1000"></textarea></div>
+          <div class="field"><label for="notes">Note</label>
+            <textarea id="notes" name="notes" rows="2" maxlength="2000"></textarea></div>
+        </details>
+        <div class="submit"><button type="submit" class="button primary wide" id="saveIdea">Salvează ideea</button></div>
+      </form>
+    </aside>
+  </main>
+
+  <!-- 1b. Montaj nou, Reclamă nouă: a form each, saved as videos/<film>/brief.md (projects.py) -->
+  <main class="view" id="view-proiect" hidden>
+    <div class="center">
+      <div class="page-head"><h1 tabindex="-1" id="projectTitle"></h1></div>
+      <p class="lead" id="projectLead"></p>
+      <p class="outdated" id="projectState" hidden></p>
+      <form class="project" id="montajForm" data-direction="montaj" novalidate hidden>
+        <div class="field"><label for="m-title">Titlu</label>
+          <input id="m-title" name="title" maxlength="100" aria-describedby="m-titleError"><p class="error" id="m-titleError" hidden></p></div>
+        <fieldset class="field"><legend>Stilul</legend>
+          <p class="note">„Implementat, neprobat”: Claude știe să-l facă, dar nu are încă niciun film.</p>
+          <p class="note"><a href="#stil/montaj">Adaugă un stil nou</a></p>
+          <div class="design-groups" data-styles></div></fieldset>
+        <div class="field"><label for="m-source">Filmarea</label>
+          <select id="m-source" name="source" aria-describedby="m-sourceNote m-sourceError"></select>
+          <p class="note" id="m-sourceNote">Apar filmările din folderul <code>raw</code> al proiectului. Copiază-ți filmarea acolo, apoi apasă <button type="button" class="link" id="footageAgain">reîncarcă lista</button>.</p>
+          <p class="error" id="m-sourceError" hidden></p></div>
+        <fieldset class="field"><legend>Limba vorbită în filmare</legend>
+          <div class="segments">
+            <label><input type="radio" name="language" value="en" checked><span>Engleză</span></label>
+            <label><input type="radio" name="language" value="ro"><span>Română</span></label>
+          </div></fieldset>
+        <div class="field"><label for="m-message">Ce trebuie să rămână după vizionare</label>
+          <textarea id="m-message" name="message" rows="3" maxlength="2000" aria-describedby="m-messageError"></textarea><p class="error" id="m-messageError" hidden></p></div>
+        <div class="field"><label for="m-rights">Cine a filmat și ce drepturi ai</label>
+          <input id="m-rights" name="rights" maxlength="500" aria-describedby="m-rightsNote m-rightsError">
+          <p class="note" id="m-rightsNote">De exemplu: filmare proprie, sau autorul și licența.</p><p class="error" id="m-rightsError" hidden></p></div>
+        <fieldset class="field"><legend>Durata</legend><div class="segments">
+          <label><input type="radio" name="length" value="auto" checked><span>Potrivită</span></label>
+          <label><input type="radio" name="length" value="30"><span>Cel mult 30 s</span></label>
+          <label><input type="radio" name="length" value="60"><span>Cel mult 60 s</span></label></div></fieldset>
+        <details class="more"><summary><svg><use href="#i-chevron"/></svg>Mai multe detalii</summary>
+          <div class="field"><label for="m-keep">Ce trebuie păstrat</label><textarea id="m-keep" name="keep" rows="2" maxlength="2000"></textarea></div>
+          <div class="field"><label for="m-avoid">Ce nu trebuie să apară</label><textarea id="m-avoid" name="avoid" rows="2" maxlength="1000"></textarea></div>
+          <div class="field"><label for="m-notes">Note</label><textarea id="m-notes" name="notes" rows="2" maxlength="2000"></textarea></div></details>
+        <div class="project-end"><button type="submit" class="button primary">Salvează montajul</button></div>
+      </form>
+      <form class="project" id="reclameForm" data-direction="reclame" novalidate hidden>
+        <div class="field"><label for="r-title">Numele produsului</label>
+          <input id="r-title" name="title" maxlength="100" aria-describedby="r-titleError"><p class="error" id="r-titleError" hidden></p></div>
+        <fieldset class="field"><legend>Stilul</legend>
+          <p class="note">„Implementat, neprobat”: Claude știe să-l facă, dar nu are încă niciun film. „Neimplementat”: cere un om filmat.</p>
+          <p class="note"><a href="#stil/reclame">Adaugă un stil nou</a></p>
+          <div class="design-groups" data-styles></div></fieldset>
+        <fieldset class="field"><legend>Limba</legend>
+          <div class="segments">
+            <label><input type="radio" name="language" value="en" checked><span>Engleză</span></label>
+            <label><input type="radio" name="language" value="ro"><span>Română</span></label>
+          </div>
+          <p class="note">Vocile locale nu știu română. Pentru română alege voci ElevenLabs, care consumă credite.</p></fieldset>
+        <div class="field"><label for="r-product">Ce face, pe scurt</label>
+          <textarea id="r-product" name="product" rows="2" maxlength="2000" aria-describedby="r-productError"></textarea><p class="error" id="r-productError" hidden></p></div>
+        <div class="field"><label for="r-promise">O singură promisiune</label>
+          <input id="r-promise" name="promise" maxlength="500" aria-describedby="r-promiseNote r-promiseError">
+          <p class="note" id="r-promiseNote">Două promisiuni înseamnă două reclame.</p><p class="error" id="r-promiseError" hidden></p></div>
+        <div class="field"><label for="r-audience">Cui i se adresează <span class="opt">opțional</span></label><input id="r-audience" name="audience" maxlength="500"></div>
+        <div class="field"><label for="r-proof">Dovada, cu sursa <span class="opt">opțional</span></label>
+          <textarea id="r-proof" name="proof" rows="2" maxlength="1000" aria-describedby="r-proofNote"></textarea>
+          <p class="note" id="r-proofNote">Fără sursă, cifra nu intră în reclamă.</p></div>
+        <div class="field"><label for="r-action">Îndemnul de la final <span class="opt">opțional</span></label><input id="r-action" name="action" maxlength="200"></div>
+        <div class="field"><label for="r-link">Linkul <span class="opt">opțional</span></label><input id="r-link" name="link" maxlength="300"></div>
+        <fieldset class="field"><legend>Durata</legend><div class="segments">
+          <label><input type="radio" name="length" value="15" checked><span>15 s</span></label>
+          <label><input type="radio" name="length" value="30"><span>30 s</span></label></div></fieldset>
+        <details class="more"><summary><svg><use href="#i-chevron"/></svg>Mai multe detalii</summary>
+          <div class="field"><label for="r-style">Stil și culori</label><textarea id="r-style" name="style" rows="2" maxlength="1000"></textarea></div>
+          <div class="field"><label for="r-notes">Materiale și note</label><textarea id="r-notes" name="notes" rows="2" maxlength="2000"></textarea></div></details>
+        <div class="project-end"><button type="submit" class="button primary">Salvează reclama</button></div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 1c. Stil nou -->
+  <main class="view" id="view-stil" hidden>
+    <div class="center">
+      <div class="page-head"><h1 tabindex="-1">Stil nou</h1></div>
+      <p class="lead">Dintr-un film de referință sau dintr-o descriere. Claude reține cum e făcut, nu replicile, personajele, logo-urile sau muzica.</p>
+      <form class="style-form" id="styleForm" novalidate>
+        <fieldset class="field"><legend>Pentru ce este</legend><div class="segments">
+          <label><input type="radio" name="direction" value="shorts" checked><span>Shorts</span></label>
+          <label><input type="radio" name="direction" value="montaj"><span>Montaj</span></label>
+          <label><input type="radio" name="direction" value="reclame"><span>Reclamă</span></label></div></fieldset>
+        <div class="field"><label for="s-file">Film de referință</label>
+          <input id="s-file" name="file" type="file" accept="video/mp4,video/webm,video/quicktime,.mkv" aria-describedby="s-fileNote">
+          <p class="note" id="s-fileNote">Cel mult 200 MB și 10 minute.</p></div>
+        <div class="field"><label for="s-link">sau link <span class="opt">https</span></label>
+          <input id="s-link" name="link" maxlength="500" aria-describedby="s-linkNote">
+          <p class="note" id="s-linkNote">Unele site-uri refuză descărcarea. Atunci salvează filmul tu și alege fișierul.</p></div>
+        <div class="field"><label for="s-description">Descriere</label>
+          <textarea id="s-description" name="description" rows="4" maxlength="1500" aria-describedby="s-descriptionNote s-descriptionError"></textarea>
+          <p class="note" id="s-descriptionNote">Ajunge singură. Lângă un film, spune ce ți-a plăcut la el.</p>
+          <p class="error" id="s-descriptionError" hidden></p></div>
+        <div class="field"><label for="s-name">Nume <span class="opt">opțional</span></label><input id="s-name" name="name" maxlength="40"></div>
+        <div class="project-end"><p class="note">Claude analizează într-o conversație și consumă din abonament.</p>
+          <button type="submit" class="button primary">Creează stilul</button></div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 2. Pagina filmului -->
+  <main class="view" id="view-film" hidden>
+    <div class="center">
+      <div class="page-head">
+        <div>
+          <h1 tabindex="-1" id="filmTitle"></h1>
+          <p class="lead" id="filmMeta"></p>
+        </div>
+        <a class="button desktop-only" href="#chat/nou"><svg><use href="#i-chat"/></svg>Vorbește despre film</a>
+      </div>
+      <section class="work" aria-label="Comenzi">
+        <div class="commands" id="commands"></div>
+        <div class="field" id="typeField" hidden><label for="commandType">Tipul filmului</label><select id="commandType"></select></div>
+        <p class="note" id="commandsNote"></p>
+        <ul class="queue" id="queue" aria-label="Comenzi pornite și în așteptare" hidden></ul>
+        <p class="hidden-text" id="queueStatus" role="status"></p>
+      </section>
+      <nav class="stages" id="stages" aria-label="Etapele filmului"></nav>
+      <div id="stageBody">
+        <section class="stage" data-stage="idee" aria-labelledby="h-idee">
+          <h2 id="h-idee" tabindex="-1"></h2>
+          <div id="ideaBody"></div>
+        </section>
+        <section class="stage" data-stage="replici" aria-labelledby="h-replici">
+          <div class="stage-head">
+            <h2 id="h-replici" tabindex="-1">Replici</h2>
+            <span id="variantBox" hidden><select id="variantWriter" aria-label="Cine scrie altă variantă"></select>
+              <button type="button" class="button" id="variant">Altă variantă</button></span>
+            <button type="button" class="button primary" id="approve">Aprob textul</button>
+          </div>
+          <p class="note" id="linesNote" role="status"></p>
+          <p class="error" id="linesProblem" hidden></p>
+          <p class="outdated" id="linesOld" hidden></p>
+          <div class="lines" id="lines"></div>
+          <div class="savebar" id="savebar" hidden>
+            <span id="saveText"></span>
+            <button type="button" class="button quiet" id="discard">Renunță</button>
+            <button type="button" class="button primary" id="saveLines">Salvează</button>
+          </div>
+        </section>
+        <section class="stage" data-stage="voci" aria-labelledby="h-voci">
+          <h2 id="h-voci" tabindex="-1">Voci</h2>
+          <p class="note" id="voicesNote"></p>
+          <div class="making" id="making" hidden></div>
+          <div class="cast" id="cast"></div>
+          <details class="more" id="eleven"><summary><svg><use href="#i-chevron"/></svg>Voci ElevenLabs</summary><div id="elevenBody"></div></details>
+        </section>
+        <section class="stage" data-stage="cadre" aria-labelledby="h-cadre">
+          <div class="stage-head">
+            <h2 id="h-cadre" tabindex="-1">Cadre</h2>
+            <a class="button quiet" id="sheet" target="_blank" rel="noopener">Toate într-o imagine</a>
+          </div>
+          <p class="note" id="stillsNote"></p>
+          <div class="stills" id="stills"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. Chat -->
+  <main class="view" id="view-chat" hidden>
+    <div class="chat">
+      <header class="chat-head">
+        <h1 tabindex="-1" id="talkTitle"></h1>
+        <button type="button" class="icon" id="talkRename" aria-label="Redenumește conversația" title="Redenumește"><svg><use href="#i-edit"/></svg></button>
+        <button type="button" class="icon" id="talkDelete" aria-label="Șterge conversația" title="Șterge"><svg><use href="#i-trash"/></svg></button>
+        <button type="button" class="button quiet" id="panelToggle" aria-expanded="true" aria-controls="filmPanel"><svg><use href="#i-film"/></svg>Filmul</button>
+      </header>
+      <div class="log" id="log" tabindex="0" role="region" aria-label="Conversația"><div class="column" id="thread"></div></div>
+      <p class="hidden-text" id="chatStatus" role="status"></p>
+      <p class="chat-link" id="chatLink" role="alert" hidden>Legătura cu panoul s-a întrerupt. Încerc din nou.</p>
+      <form class="composer" id="composer">
+        <div class="skills" id="skills" role="listbox" aria-label="Skill-uri" hidden></div>
+        <div class="box">
+          <div class="attached" id="attached"></div>
+          <label class="hidden-text" for="message">Mesaj pentru Claude</label>
+          <textarea id="message" rows="1" maxlength="20000" placeholder="Scrie un mesaj sau / pentru skill-uri" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skills"></textarea>
+          <div class="tools">
+            <button type="button" class="icon" id="attach" aria-label="Atașează o imagine" title="Atașează o imagine"><svg><use href="#i-image"/></svg></button>
+            <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden aria-label="Alege imaginea">
+            <button type="button" class="icon" id="slash" aria-label="Arată skill-urile" title="Skill-uri"><svg><use href="#i-slash"/></svg></button>
+            <label class="hidden-text" for="about">Filmul despre care vorbești</label>
+            <select id="about" title="Filmul despre care vorbești"></select>
+            <label class="hidden-text" for="model">Modelul</label>
+            <select id="model" title="Modelul"></select>
+            <button type="submit" class="icon send" id="send" aria-label="Trimite" title="Trimite"><svg><use href="#i-send"/></svg></button>
+            <button type="button" class="button stop" id="stop" hidden><svg><use href="#i-stop"/></svg>Stop</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- 4. Voce ElevenLabs: the key and a paid test (elevenlabs.py) -->
+  <main class="view" id="view-voce" hidden>
+    <div class="center">
+      <div class="page-head"><h1 tabindex="-1">Voce ElevenLabs</h1></div>
+      <p class="lead">Opțional. Filmele folosesc vocile locale, gratuite, până alegi ElevenLabs pe pagina unui film.</p>
+      <form class="project-like" id="keyForm" novalidate autocomplete="off">
+        <div class="field"><label for="voiceKey">Cheia API</label>
+          <input type="password" id="voiceKey" maxlength="200" autocomplete="new-password" spellcheck="false" aria-describedby="keyState keyNote voiceKeyError">
+          <p class="error" id="voiceKeyError" hidden></p>
+          <p class="note" id="keyState" role="status"></p>
+          <p class="note" id="keyNote">O faci în contul tău, la <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener noreferrer">ElevenLabs, API Keys</a>. Se păstrează doar pe calculatorul acesta, în afara proiectului, și nu se mai afișează.</p></div>
+        <div class="project-end"><button type="submit" class="button primary" id="keySave">Salvează cheia</button>
+          <button type="button" class="button quiet" id="keyForget" hidden>Șterge cheia</button></div>
+      </form>
+      <p class="outdated project-like">Planul gratuit ElevenLabs nu dă drept de folosire comercială, iar sunetul făcut pe el rămâne necomercial și după ce treci la un plan plătit. La publicare necomercială cere „elevenlabs.io” sau „11.ai” în titlu.</p>
+      <form class="project-like" id="voiceTest" novalidate hidden>
+        <h2 class="small-head">Test scurt</h2>
+        <p class="note" id="voiceAccount" role="status"></p>
+        <div class="field"><label for="voicePick">Vocea</label><select id="voicePick"></select>
+          <p class="note">Vocile pot citi și română, dar accentul lor rămâne cel scris în listă. Apar numai voci gata făcute sau inventate. Copiile unor persoane reale nu se pot folosi.</p></div>
+        <div class="field"><label for="voiceText">Replica</label>
+          <input id="voiceText" value="Wait. You did WHAT with my sandwich?" lang="en" aria-describedby="voiceCount">
+          <p class="note" id="voiceCount"></p></div>
+        <div class="project-end"><button type="submit" class="button primary" id="voiceSay">Fă testul</button></div>
+        <p class="note" id="voiceResult" role="status"></p>
+        <audio id="voiceSound" controls preload="none" aria-label="Ultimul test" hidden></audio>
+      </form>
+    </div>
+  </main>
+
+  <!-- The film with its remarks: beside its page and beside the chat, one player for both. -->
+  <aside class="panel film-panel" id="filmPanel" aria-labelledby="panelTitle" hidden>
+    <div class="panel-head">
+      <h2 id="panelTitle"></h2>
+      <a class="button quiet" id="panelPage">Pagina filmului</a>
+      <button type="button" class="icon" id="panelClose" aria-label="Închide filmul"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="screen"><video id="player" controls playsinline preload="metadata"></video><p class="no-film" id="noFilm" hidden>Filmul nu este randat încă.</p></div>
+    <div class="verdict" id="verdict" hidden>
+      <p id="verdictText" role="status"></p>
+      <div class="verdict-row">
+        <button type="button" class="button primary" id="verdictButton">Aprob filmul</button>
+        <a class="button" id="download" download hidden><svg><use href="#i-save"/></svg>Descarcă</a>
+      </div>
+    </div>
+    <form id="remarkForm" class="remark-form" novalidate>
+      <label for="remark">Remarcă la <span class="time" id="remarkTime">0:00</span></label>
+      <div class="remark-row">
+        <textarea id="remark" rows="1" maxlength="1000" aria-describedby="remarkError"></textarea>
+        <button type="submit" class="button" id="remarkAdd">Adaugă</button>
+      </div>
+      <p class="error" id="remarkError" hidden></p>
+    </form>
+    <h3 id="remarksTitle"></h3>
+    <ol class="remarks" id="remarks" aria-labelledby="remarksTitle"></ol>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"script": "scripts/edit.py", "python": "analysis/editing/venv/Scripts/python.exe", "actions": ["plan", "stills", "video", "check"], "steps": ["words", "cuts", "draft", "prep", "sound"]}

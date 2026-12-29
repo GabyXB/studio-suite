@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Studio Suite</title>
+<style>
+:root { color-scheme: dark; --bg: #101216; --card: #1a1e25; --line: #2b313b; --text: #e8eaee;
+  --dim: #98a0ad; --accent: #ffce3a; --ok: #63d68b; --bad: #ff6b6b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); overflow-wrap: anywhere;
+  font: 15px/1.45 system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+h1 { margin: 0 0 8px; font-size: 22px; }
+h2 { margin: 28px 0 10px; font-size: 18px; }
+h3 { margin: 0; font-size: 16px; }
+.dim { color: var(--dim); font-size: 13px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start; }
+.videos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+  min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.chip { border: 1px solid var(--line); border-radius: 20px; padding: 1px 9px; font-size: 13px;
+  color: var(--dim); }
+.chip.yes { color: var(--ok); border-color: #2f5c41; }
+.chip.work { color: var(--accent); border-color: #6b5a22; }
+button, select, input, textarea { font: inherit; color: var(--text); background: #262c36; border: 1px solid var(--line);
+  border-radius: 7px; padding: 7px 14px; }
+button { cursor: pointer; }
+button:hover:enabled { border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 7px; }
+.shots img { width: 100%; max-height: 360px; object-fit: contain; background: #000; margin-top: 8px; }
+summary { cursor: pointer; margin-top: 8px; }
+pre { background: #090a0d; border-radius: 7px; padding: 10px; max-height: 300px; overflow: auto;
+  white-space: pre-wrap; font-size: 12.5px; margin: 8px 0 0; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+#error { color: var(--bad); margin: 8px 0; }
+label { display: inline-block; margin-bottom: 10px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.big { display: inline-block; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  color: #14120a; background: var(--accent); border: 0; border-radius: 8px; padding: 10px 18px; }
+button.big:hover:enabled { filter: brightness(1.08); }
+h2:focus { outline: none; }
+input:not([type=radio], [type=checkbox]), textarea { width: 100%; background: #0d0f13;
+  border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
+textarea { resize: vertical; min-height: 70px; }
+.field { margin-top: 14px; }
+.field label { display: block; margin-bottom: 4px; }
+.field select { width: 100%; }
+fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.choice { display: flex; gap: 8px; align-items: baseline; margin: 0 0 8px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--accent); }
+.form { max-width: 720px; }
+.line { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 6px;
+  margin-bottom: 8px; align-items: start; }
+.line textarea { min-height: 42px; height: 42px; }
+.line .tools { display: flex; gap: 4px; }
+.line .tools button { padding: 8px 10px; }
+.text { max-height: 420px; font: 14px/1.5 system-ui, sans-serif; }
+@media (max-width: 600px) {
+  .line { grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1><a href="#" style="color:inherit;text-decoration:none">Studio Suite</a></h1>
+<div id="error" role="alert"></div>
+<section id="job" class="card" hidden>
+  <h3 id="jobTitle"></h3>
+  <div id="jobState"></div>
+  <pre id="jobLog"></pre>
+  <div class="dim" id="jobPath"></div>
+</section>
+<div id="home">
+<p><a class="big" href="#idee">+ Idee proprie</a></p>
+<h2>Filme în lucru</h2>
+<label><input type="checkbox" id="showWork"> Arată și copiile de lucru</label>
+<div id="films" class="grid"></div>
+<h2>Galerie</h2>
+<div id="gallery"></div>
+</div>
+
+<section id="ideaForm" class="form" hidden aria-labelledby="ideaHead">
+<p><a href="#">← Înapoi</a></p>
+<h2 id="ideaHead" tabindex="-1">Idee proprie</h2>
+<p>Poți scrie în română sau în engleză. <strong>Filmul va fi în engleză.</strong></p>
+<form id="idea" novalidate>
+<fieldset>
+<legend>Cum vrei să începi?</legend>
+<label class="choice"><input type="radio" name="kind" value="context">
+  <span>Am o idee sau o întâmplare<br><span class="dim">Povestești, iar replicile le scrie Claude.</span></span></label>
+<label class="choice"><input type="radio" name="kind" value="lines">
+  <span>Am deja replicile<br><span class="dim">Le scrii sau le lipești aici.</span></span></label>
+</fieldset>
+<div id="fields" hidden>
+  <div class="field"><label for="title">Titlu</label>
+    <input id="title" name="title" maxlength="100" required></div>
+  <div class="field"><label for="type">Tipul filmului</label>
+    <select id="type" name="type" aria-describedby="typeAbout" required></select>
+    <div id="typeAbout" class="dim"></div></div>
+
+  <div id="onlyLines">
+    <fieldset>
+      <legend>Replicile</legend>
+      <div id="rows"></div>
+      <button type="button" id="addLine">+ Adaugă replică</button>
+      <div class="field"><label for="paste">Sau lipește mai multe, câte una pe rând: <code>Nume: replica</code></label>
+        <textarea id="paste" aria-describedby="pasteNote"></textarea>
+        <div class="row"><button type="button" id="pasteAdd">Adaugă din text</button>
+          <span id="pasteNote" class="dim" role="status"></span></div></div>
+    </fieldset>
+    <fieldset>
+      <legend>Ce să facă Claude cu replicile</legend>
+      <label class="choice"><input type="radio" name="keep" value="yes" checked> <span>păstrează replicile exact</span></label>
+      <label class="choice"><input type="radio" name="keep" value="no"> <span>poți propune îmbunătățiri</span></label>
+    </fieldset>
+  </div>
+
+  <div class="field"><label for="context" id="contextLabel"></label>
+    <textarea id="context" name="context" maxlength="8000" rows="7"></textarea></div>
+  <div id="onlyContext">
+    <div class="field"><label for="characters">Personajele (opțional)</label>
+      <textarea id="characters" name="characters" maxlength="1000"></textarea></div>
+    <div class="field"><label for="ending">Cum se termină (opțional)</label>
+      <textarea id="ending" name="ending" maxlength="1000"></textarea></div>
+    <div class="field"><label for="mustHave">Ce nu trebuie să lipsească (opțional)</label>
+      <textarea id="mustHave" name="mustHave" maxlength="1000"></textarea></div>
+  </div>
+  <div class="field"><label for="notes">Note (opțional)</label>
+    <textarea id="notes" name="notes" maxlength="2000"></textarea></div>
+  <div id="formError" class="bad" role="alert"></div>
+  <div class="row"><button type="submit" class="big" id="save">Salvează ideea</button>
+    <button type="button" id="clear">Golește formularul</button></div>
+  <p class="dim">Ciorna rămâne în acest browser până salvezi.</p>
+</div>
+</form>
+</section>
+
+<section id="ideaView" class="form" hidden aria-labelledby="viewTitle">
+<p><a href="#">← Înapoi</a></p>
+<h2 id="viewTitle" tabindex="-1"></h2>
+<div id="viewBody"></div>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const chosen = {}, open = new Set();
+let data = { films: [], gallery: [], types: [] }, running = false, last = "";
+const ABOUT = {
+  "escalation-story": "O minciună sau o greșeală mică crește până devine absurdă.",
+  "game-psa": "Ghid serios, ca într-un joc vechi, pentru un lucru banal.",
+  "kinetic-speaker": "Un personaj povestește în cameră, cu cuvinte uriașe în jur.",
+  "motion-reel": "Text și forme colorate care se transformă una în alta.",
+  "paper-collage": "Poveste din hârtie tăiată, în stil stop-motion.",
+  "pet-confession": "Un animal de casă mărturisește cum își păcălește omul, apoi e prins.",
+  "plan-to-final": "Planul desenat lângă ce se întâmplă de fapt, până nu mai seamănă.",
+  "scene-build": "O scenă 3D se luminează pas cu pas și ascunde ceva.",
+  "visual-essay": "O idee liniștită despre ceva obișnuit, cu obiecte ca metafore.",
+  "what-if": "Întrebare prostească despre un animal și mâncarea lui, dusă la extrem."
+};
+
+// Text goes in only through textContent / append, so names from disk are never read as HTML.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(c => c !== null));
+  return node;
+}
+const url = f => "/files/" + f.path.split("/").map(encodeURIComponent).join("/") + "?v=" + f.time;
+const when = t => new Date(t * 1000).toLocaleString("ro-RO", { dateStyle: "medium", timeStyle: "short" });
+const video = f => el("video", { controls: true, preload: "metadata", playsInline: true,
+  src: url(f) + "#t=1" }); // #t=1: a real frame as thumbnail, not the black first one
+const chip = (text, yes) => el("span", { className: yes ? "chip yes" : "chip",
+  textContent: (yes ? "✓ " : "✗ ") + text });
+
+function details(key, title, fill) {
+  const box = el("details", { open: open.has(key) }, el("summary", { textContent: title }));
+  let filled = false;
+  const show = () => { if (box.open && !filled) { filled = true; box.append(...fill()); } };
+  box.addEventListener("toggle", () => { box.open ? open.add(key) : open.delete(key); show(); });
+  show();
+  return box;
+}
+
+function card(film) {
+  const view = film.idea ? el("div", { className: "row" },
+    el("a", { href: "#idee/" + encodeURIComponent(film.slug), textContent: "Deschide ideea" })) : null;
+  const kind = film.type || chosen[film.slug] || "";
+  let type;
+  if (film.type) {
+    type = el("div", { className: "dim", textContent: `Tip: ${film.type} (din ${film.typeSource})` });
+  } else {
+    const select = el("select", { ariaLabel: "Tipul filmului" },
+      el("option", { value: "", textContent: "— alege tipul —" }),
+      ...data.types.map(t => el("option", { value: t, textContent: t })));
+    select.value = kind;
+    select.addEventListener("change", () => { chosen[film.slug] = select.value; drawFilms(); });
+    type = el("div", { className: "row" }, el("span", { textContent: "Tip necunoscut:" }), select);
+  }
+  const buttons = [["plan", "Plan"], ["stills", "Cadre"], ["video", "Randează"], ["check", "Verifică"]]
+    .map(([action, label]) => {
+      const button = el("button", { textContent: label,
+        disabled: running || !kind || (action === "check" && !film.final) });
+      button.addEventListener("click", () => start(film, action));
+      return button;
+    });
+  return el("article", { className: "card" },
+    el("h3", { textContent: film.title }),
+    el("div", { className: "dim", textContent: `${film.slug} · modificat ${when(film.time)}` }),
+    el("div", { className: "row" },
+      film.work ? el("span", { className: "chip work", textContent: "copie de lucru" }) : null,
+      film.idea ? el("span", { className: "chip work", textContent: "idee" }) : null,
+      chip("scenariu", film.production), chip("voce", film.voice),
+      chip("cadre", film.images.length > 0), chip("film final", !!film.final)),
+    view,
+    film.production ? type : el("div", { className: "dim", textContent: film.idea ? "Încă fără film." : "Fără production.json." }),
+    film.production ? el("div", { className: "row" }, ...buttons) : null,
+    film.images.length ? details(film.slug + "/cadre", `Cadre (${film.images.length})`, () =>
+      [el("div", { className: "shots" }, ...film.images.map(i =>
+        el("a", { href: url(i), target: "_blank" }, el("img", { src: url(i), alt: i.name }))))]) : null,
+    film.final ? details(film.slug + "/final", "Redă final.mp4", () => [video(film.final)]) : null);
+}
+
+function drawFilms() {
+  const all = $("showWork").checked;
+  const list = data.films.filter(f => all || ((f.production || f.idea) && !f.work));
+  $("films").replaceChildren(...list.map(card));
+  if (!list.length) $("films").append(el("div", { className: "dim", textContent: "Niciun film." }));
+}
+
+function drawGallery() {
+  const grid = files => el("div", { className: "grid videos" }, ...files.map(f =>
+    el("figure", { className: "card", style: "margin:0" }, video(f),
+      el("figcaption", {}, f.name.replace(/\.mp4$/i, ""),
+        el("div", { className: "dim", textContent: f.group.split("/").pop() })))));
+  const isRef = f => f.group.startsWith("2-referinte");
+  const refs = data.gallery.filter(isRef);
+  $("gallery").replaceChildren(grid(data.gallery.filter(f => !isRef(f))),
+    ...(refs.length ? [details("refs", "Referințe (filmele altora, pentru comparație)",
+      () => [grid(refs)])] : []));
+  if (!data.gallery.length) $("gallery").append(el("div", { className: "dim", textContent: "Niciun film în output/." }));
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error);
+  return body;
+}
+
+async function load(withGallery) {
+  data = await api("/api/films");
+  drawFilms();
+  if (withGallery) drawGallery();
+}
+
+function showJob(job) {
+  $("job").hidden = !job;
+  const was = running;
+  running = !!job && job.running;
+  if (job) {
+    const action = job.action === "script" ? "scriere scenariu" : job.action;
+    $("jobTitle").textContent = `${action} · ${job.slug} (${job.type})`;
+    $("jobState").textContent = job.running
+      ? job.action === "script" ? "Rulează… poate dura mai multe minute; textul din jurnal apare la final." : "Rulează…"
+      : job.code === 0 ? "Gata, fără erori (cod 0)." : `Eșuat (cod ${job.code}).`;
+    $("jobState").className = job.running ? "" : job.code === 0 ? "ok" : "bad";
+    const log = $("jobLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 20;
+    if (log.textContent !== job.tail) {
+      log.textContent = job.tail;
+      if (atEnd) log.scrollTop = log.scrollHeight;
+    }
+    $("jobPath").textContent = "Jurnal: " + job.log;
+  }
+  const state = job ? job.log + job.running : "";
+  const changed = state !== last || was !== running;
+  last = state;
+  return changed;
+}
+
+async function poll() {
+  try {
+    if (showJob((await api("/api/job")).job)) { await load(false); await refreshView(); }
+    if ($("error").dataset.lost) { $("error").textContent = ""; delete $("error").dataset.lost; }
+  } catch {
+    $("error").textContent = "Nu pot vorbi cu panoul. Mai rulează?";
+    $("error").dataset.lost = "1";
+  }
+  setTimeout(poll, 1000);
+}
+
+const post = (path, body) => api(path, { method: "POST",
+  headers: { "Content-Type": "application/json", "X-Studio": "1" }, body: JSON.stringify(body) });
+
+async function start(film, action) {
+  if (action === "video" && !confirm(`Randarea rescrie final.mp4 pentru „${film.title}” ` +
+      "(și copia din output/, dacă e legată de el) și folosește placa video. Continui?")) return;
+  $("error").textContent = "";
+  try {
+    showJob((await post("/api/job", { slug: film.slug, action, type: film.type || chosen[film.slug] })).job);
+    drawFilms();
+    await refreshView();
+    $("job").scrollIntoView({ behavior: "smooth" });
+  } catch (error) {
+    $("error").textContent = error.message;
+    $("error").scrollIntoView({ block: "nearest" });
+  }
+}
+
+// ---- "Idee proprie": the form, its draft and the saved idea ----
+const DRAFT = "studio-idee";
+const form = $("idea");
+const FIELDS = ["title", "type", "context", "characters", "ending", "mustHave", "notes"];
+const picked = name => form.querySelector(`input[name=${name}]:checked`)?.value || "";
+
+const rows = () => [...$("rows").children].map(row =>
+  ({ who: row.querySelector("input").value, text: row.querySelector("textarea").value }));
+
+function lineRow(line) {
+  const who = el("input", { value: line.who || "", maxLength: 40, placeholder: "Personaj" });
+  const text = el("textarea", { value: line.text || "", maxLength: 500, placeholder: "Replica" });
+  const tool = (label, symbol, act) => {
+    const button = el("button", { type: "button", textContent: symbol, title: label, ariaLabel: label });
+    button.addEventListener("click", () => { act(button); number(); keepDraft(); });
+    return button;
+  };
+  const row = el("div", { className: "line" }, who, text, el("div", { className: "tools" },
+    tool("Mută mai sus", "↑", b => { row.previousElementSibling?.before(row); b.focus(); }),
+    tool("Mută mai jos", "↓", b => { row.nextElementSibling?.after(row); b.focus(); }),
+    tool("Șterge replica", "✕", () => {
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      (next?.querySelector("input") || $("addLine")).focus();
+    })));
+  return row;
+}
+
+function number() {
+  [...$("rows").children].forEach((row, i) => {
+    row.querySelector("input").ariaLabel = `Replica ${i + 1}: personaj`;
+    row.querySelector("textarea").ariaLabel = `Replica ${i + 1}: text`;
+  });
+}
+
+function addRows(lines) {
+  $("rows").append(...lines.map(lineRow));
+  number();
+}
+
+function idea() {
+  const out = { kind: picked("kind"), keepExact: picked("keep") !== "no" };
+  for (const name of FIELDS) out[name] = $(name).value;
+  out.lines = rows();
+  return out;
+}
+
+function keepDraft() {
+  try { localStorage.setItem(DRAFT, JSON.stringify({ ...idea(), paste: $("paste").value })); } catch {}
+}
+
+function showKind() {
+  const kind = picked("kind");
+  $("fields").hidden = !kind;
+  $("onlyLines").hidden = kind !== "lines";
+  $("onlyContext").hidden = kind !== "context";
+  $("contextLabel").textContent = kind === "lines" ? "Context (opțional)" : "Ce s-a întâmplat sau care e ideea";
+  if (kind === "lines" && !$("rows").children.length) addRows([{}]);
+}
+
+const showType = () => { $("typeAbout").textContent = ABOUT[$("type").value] || ""; };
+
+function fillForm(draft) {
+  form.reset();
+  $("rows").replaceChildren();
+  $("formError").textContent = $("pasteNote").textContent = "";
+  for (const radio of form.querySelectorAll("input[name=kind]")) radio.checked = radio.value === draft.kind;
+  for (const radio of form.querySelectorAll("input[name=keep]"))
+    radio.checked = radio.value === (draft.keepExact === false ? "no" : "yes");
+  for (const name of [...FIELDS, "paste"]) if (typeof draft[name] === "string") $(name).value = draft[name];
+  if (Array.isArray(draft.lines)) addRows(draft.lines.filter(Boolean));
+  showKind();
+  showType();
+}
+
+function readDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { return {}; }
+}
+
+function dropDraft() {
+  try { localStorage.removeItem(DRAFT); } catch {}
+}
+
+$("type").append(el("option", { value: "", textContent: "— alege tipul —" }),
+  ...Object.keys(ABOUT).map(t => el("option", { value: t, textContent: t })));
+form.addEventListener("input", keepDraft);
+form.addEventListener("change", () => { showKind(); showType(); keepDraft(); });
+$("addLine").addEventListener("click", () => {
+  addRows([{}]);
+  $("rows").lastElementChild.querySelector("input").focus();
+  keepDraft();
+});
+$("pasteAdd").addEventListener("click", () => {
+  const found = [], rest = [];
+  for (const raw of $("paste").value.split("\n")) {
+    const match = raw.match(/^\s*([^:]{1,40}?)\s*:\s*(.+?)\s*$/);
+    if (match) found.push({ who: match[1], text: match[2] });
+    else if (raw.trim()) rest.push(raw);
+  }
+  if (found.length) {
+    for (const row of [...$("rows").children])
+      if (![...row.querySelectorAll("input, textarea")].some(x => x.value.trim())) row.remove();
+    addRows(found);
+  }
+  $("paste").value = rest.join("\n");
+  $("pasteNote").textContent = `Adăugate: ${found.length}.` +
+    (rest.length ? ` Rândurile fără „Nume: replica” au rămas în căsuță: ${rest.length}.` : "");
+  keepDraft();
+});
+$("clear").addEventListener("click", () => {
+  if (!confirm("Ștergi tot ce ai scris în formular?")) return;
+  dropDraft();
+  fillForm({});
+});
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  $("formError").textContent = "";
+  const body = idea();
+  if (body.kind !== "lines") body.lines = [];
+  else body.lines = body.lines.filter(l => l.who.trim() || l.text.trim());
+  if (body.kind === "lines" && $("paste").value.trim()) {
+    $("formError").textContent = "Ai text nefolosit în căsuța de lipire: apasă „Adaugă din text” sau golește-o.";
+    return;
+  }
+  $("save").disabled = true;
+  try {
+    const { slug } = await post("/api/ideas", body);
+    dropDraft();
+    fillForm({});
+    await load(false);
+    location.hash = "#idee/" + slug;
+  } catch (error) {
+    $("formError").textContent = error.message;
+  } finally {
+    $("save").disabled = false;
+  }
+});
+
+const block = (title, text) => text ? [el("h3", { textContent: title, style: "margin-top:14px" }),
+  el("pre", { className: "text", textContent: text, tabIndex: 0 })] : [];
+let shown = "";
+
+function copyButton(text) {
+  const button = el("button", { type: "button", textContent: "Copiază" });
+  button.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copiat"; }
+    catch { button.textContent = "Nu pot copia: selectează textul"; }
+  });
+  return button;
+}
+
+async function writeScript(slug) {
+  if (!confirm("Scrierea scenariului pornește Claude Code și consumă din limita abonamentului Claude. " +
+      "Dacă există deja un scenariu, poate fi rescris. Continui?")) return;
+  await start({ slug }, "script");
+}
+
+async function refreshView() {
+  if (!location.hash.startsWith("#idee/")) return;
+  const hash = location.hash;
+  let found;
+  try { found = await api("/api/ideas/" + hash.slice(6)); }
+  catch (error) {
+    if (location.hash !== hash) return;
+    shown = "";
+    $("viewTitle").textContent = "Idee negăsită";
+    $("viewBody").replaceChildren(el("p", { className: "bad", textContent: error.message }));
+    return;
+  }
+  const state = JSON.stringify([found, running]);
+  if (location.hash !== hash || state === shown) return;
+  shown = state;
+  const i = found.idea;
+  const script = found.files.some(f => f.name === "lines.md");
+  const paste = `/video-${found.type} videos/${found.slug}\n` + "lines.md este aprobat, folosește replicile exact.";
+  const button = el("button", { type: "button", className: "big", textContent: "Scrie scenariul",
+    disabled: running || !found.type });
+  button.addEventListener("click", () => writeScript(found.slug));
+  $("viewTitle").textContent = i.title || found.slug;
+  $("viewBody").replaceChildren(
+    el("div", { className: "dim", textContent: `${found.slug} · ${found.type || "tip necunoscut"} · film în engleză` }),
+    el("div", { className: "row" }, button,
+      el("span", { className: "dim", textContent: running ? "Rulează deja ceva; așteaptă." : "Consumă din abonamentul Claude." })),
+    ...(script ? [el("h3", { textContent: "Pentru film", style: "margin-top:14px" }),
+      el("p", { textContent: "Citește lines.md de mai jos. Dacă îl aprobi, lipește în Claude Code:" }),
+      el("pre", { textContent: paste }),
+      el("div", { className: "row" }, copyButton(paste))] : []),
+    ...found.files.flatMap(f => block(f.name, f.text)),
+    ...block(i.kind === "lines" ? "Context" : "Ideea", i.context),
+    ...block("Replicile", (i.lines || []).map(l => `${l.who}: ${l.text}`).join("\n")),
+    ...block("Personajele", i.characters), ...block("Cum se termină", i.ending),
+    ...block("Ce nu trebuie să lipsească", i.mustHave), ...block("Note", i.notes),
+    ...(i.kind === "lines" ? [el("p", { className: "dim",
+      textContent: i.keepExact ? "Replicile se păstrează exact." : "Se pot propune îmbunătățiri." })] : []));
+}
+
+function route(moved) {
+  const hash = location.hash;
+  const view = hash.startsWith("#idee/") ? "ideaView" : hash === "#idee" ? "ideaForm" : "home";
+  for (const id of ["home", "ideaForm", "ideaView"]) $(id).hidden = id !== view;
+  $("error").textContent = "";
+  if (view === "ideaView") {
+    shown = "";
+    $("viewTitle").textContent = "";
+    $("viewBody").replaceChildren();
+    refreshView();
+  }
+  if (moved) {
+    scrollTo(0, 0);
+    ({ ideaForm: $("ideaHead"), ideaView: $("viewTitle") })[view]?.focus();
+  }
+}
+
+$("showWork").addEventListener("change", drawFilms);
+fillForm(readDraft());
+addEventListener("hashchange", () => route(true));
+route(false);
+load(true).catch(e => { $("error").textContent = e.message; }).finally(poll);
+</script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+@font-face{font-family:Toy;src:url(fonts/Caption.ttf)}
+*{margin:0}body{background:#000}#c{width:1080px;height:1920px;display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script type="module">
+// Escalation engine: inked toy-cartoon. drawFrame(n) depends on nothing but n. x right, y up, z to the camera; degrees.
+import * as THREE from 'three';
+const W = 1080, H = 1920, FPS = 30, D = Math.PI / 180, F = window.FILM, V = THREE.Vector3;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a || 1e-6)); return t * t * (3 - 2 * t); };
+const EASE = { smooth: (u) => u * u * (3 - 2 * u), linear: (u) => u, in: (u) => u * u, out: (u) => 1 - (1 - u) ** 3, back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2 };
+const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const noise = (i) => rng(i * 7919 + 13)();
+const INK = '#3a1c40', CREAM = '#fff4dc', CORAL = '#ff5a45', MUSTARD = '#ffc233', TEAL = '#1fa39a', LILAC = '#b69cf0';
+await document.fonts.load('80px Toy');
+
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+gl.setSize(W, H, false); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, W / H, .3, 500);
+const hemi = new THREE.HemisphereLight('#ffffff', '#c9a6b8', 1.9), sun = new THREE.DirectionalLight('#fff2d8', 1.7);
+sun.position.set(-9, 18, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 70 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04;
+scene.add(hemi, sun);
+
+// ---------------------------------------------------------------- shapes, toon paint, ink line
+const ramp = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]), 3, 1); ramp.needsUpdate = true;
+const mats = new Map();
+const mat = (color, o = {}) => { const k = color + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshToonMaterial({ color, gradientMap: ramp, emissive: o.glow ? color : '#000', emissiveIntensity: o.glow || 0 })); return mats.get(k); };
+// outline width follows distance, so the line is about 6 px on the 1080 canvas at any range
+const ink = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { c: { value: new THREE.Color(INK) } },
+  vertexShader: 'void main(){vec4 m=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);m.xyz+=n*min(.0023*(-m.z),.09);gl_Position=projectionMatrix*m;}',
+  fragmentShader: 'uniform vec3 c;void main(){gl_FragColor=linearToOutputTexel(vec4(c,1.));}' });
+const geos = new Map(), geo = (k, make) => { if (!geos.has(k)) geos.set(k, make()); return geos.get(k); };
+const ball = (r, a = 28) => geo(`s${r},${a}`, () => new THREE.SphereGeometry(r, a, Math.round(a * .7)));
+const cap = (r, l) => geo(`c${r},${l}`, () => new THREE.CapsuleGeometry(r, l, 6, 18));
+const cyl = (a, b, h, n = 24) => geo(`y${a},${b},${h},${n}`, () => new THREE.CylinderGeometry(a, b, h, n));
+const rbox = (w, h, d, r = .15) => geo(`b${w},${h},${d},${r}`, () => { r = Math.min(r, w / 2, h / 2, d / 2); const g = new THREE.BoxGeometry(w, h, d, 8, 8, 8), p = g.attributes.position, n = g.attributes.normal, v = new V(), c = new V(), half = new V(w / 2 - r, h / 2 - r, d / 2 - r);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); c.copy(v).clamp(half.clone().negate(), half); v.sub(c).normalize(); n.setXYZ(i, v.x, v.y, v.z); c.addScaledVector(v, r); p.setXYZ(i, c.x, c.y, c.z); } return g; });
+function add(parent, g, color, x = 0, y = 0, z = 0, o = {}) {
+  const m = new THREE.Mesh(g, color.isMaterial ? color : mat(color, o.paint)); m.position.set(x, y, z); if (o.s) m.scale.set(...o.s); if (o.r) m.rotation.set(o.r[0] * D, o.r[1] * D, o.r[2] * D);
+  m.castShadow = o.cast ?? true; m.receiveShadow = true; if (o.line !== false) m.add(new THREE.Mesh(g, ink)); parent.add(m); return m; }
+const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const fit = (c, str, size, max) => { c.font = `${size}px Toy`; while (c.measureText(str).width > max) c.font = `${--size}px Toy`; };
+function board(parent, text, w, h, x, y, z, bg = CREAM, fg = INK) {
+  const t = tex(512, Math.round(512 * h / w), (c, a, b) => { c.fillStyle = bg; c.fillRect(0, 0, a, b); c.strokeStyle = INK; c.lineWidth = 16; c.strokeRect(8, 8, a - 16, b - 16); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; const l = text.split('\n'); l.forEach((s, i) => { fit(c, s, b / (l.length + .5), a - 60); c.fillText(s, a / 2, b * (i + 1) / (l.length + 1) + 4); }); });
+  const g = grp(parent, x, y, z); add(g, rbox(w + .1, h + .1, .14, .05), INK, 0, 0, -.08, { line: false }); add(g, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }), 0, 0, .001, { line: false, cast: false }); return g; }
+
+// ---------------------------------------------------------------- faces: drawn once per look, cached
+const FACES = { // brow [height, tilt: + = worried], eye open, mouth, extras
+  neutral: { b: [0, 0], e: 1, m: 'flat' }, happy: { b: [6, 0], e: 1, m: 'smile' }, grin: { b: [10, -2], e: 'arc', m: 'grin', blush: 1 }, proud: { b: [4, -5], e: 'closed', m: 'smile', blush: 1 },
+  worried: { b: [6, 14], e: 1, m: 'wavy' }, shock: { b: [20, 6], e: 1.35, m: 'o', small: 1 }, sick: { b: [0, 14], e: .45, m: 'wavy', green: 1 }, angry: { b: [-10, -18], e: .75, m: 'frown' },
+  sly: { b: [-4, -12], e: .5, m: 'smirk' }, cry: { b: [8, 16], e: 1.1, m: 'frown', tear: 1 }, sweat: { b: [10, 14], e: 1.15, m: 'grin', sweat: 1, small: 1 }, deadpan: { b: [-6, 0], e: .5, m: 'flat' }, wow: { b: [18, 0], e: 1.2, m: 'open' } };
+const faces = new Map();
+function faceTex(name, open, lx, ly) {
+  const f = FACES[name]; if (!f) throw new Error('unknown face ' + name + '; known: ' + Object.keys(FACES).join(' '));
+  const k = [name, open, lx, ly].join(); if (!faces.has(k)) faces.set(k, tex(384, 384, (c) => {
+    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = INK;
+    if (f.green) { const g = c.createRadialGradient(192, 270, 20, 192, 250, 170); g.addColorStop(0, 'rgba(120,180,40,.75)'); g.addColorStop(1, 'rgba(120,180,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 384, 384); }
+    if (f.blush) { c.fillStyle = 'rgba(255,90,90,.45)'; for (const x of [78, 306]) { c.beginPath(); c.ellipse(x, 232, 36, 22, 0, 0, 7); c.fill(); } }
+    for (const [x, side] of [[122, 1], [262, -1]]) { const y = 160;
+      c.strokeStyle = INK; c.lineWidth = 17; c.beginPath(); c.moveTo(x - 36, y - 68 - f.b[0] + f.b[1] * side); c.lineTo(x + 36, y - 68 - f.b[0] - f.b[1] * side); c.stroke();
+      if (typeof f.e !== 'number') { c.lineWidth = 16; c.beginPath(); if (f.e === 'arc') c.arc(x, y + 14, 30, Math.PI * 1.1, Math.PI * 1.9); else c.arc(x, y - 14, 30, Math.PI * .15, Math.PI * .85); c.stroke(); continue; }
+      const rx = 37, ry = 46 * Math.min(f.e, 1.15); c.fillStyle = '#fff'; c.lineWidth = 10; c.beginPath(); c.ellipse(x, y, rx * (f.e > 1 ? 1.12 : 1), ry, 0, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = INK; const pr = f.small ? 12 : 21; c.beginPath(); c.arc(x + lx * 16, y + ly * 16 + (f.e < .8 ? 4 : 0), Math.min(pr, ry - 3), 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + lx * 16 + 7, y + ly * 16 - 7, pr * .28, 0, 7); c.fill(); }
+    const my = 292, m = open > 1 && !['o', 'open', 'grin'].includes(f.m) ? 'talk' : f.m; c.strokeStyle = c.fillStyle = INK; c.lineWidth = 15; c.beginPath();
+    const hole = (w, h) => { c.ellipse(192, my, w, h, 0, 0, 7); c.fill(); c.fillStyle = '#ff7b86'; c.beginPath(); c.ellipse(192, my + h * .5, w * .62, h * .34, 0, 0, 7); c.fill(); };
+    if (m === 'talk') hole(34, 12 + open * 9);
+    else if (m === 'o') hole(30 + open * 2, 42 + open * 3);
+    else if (m === 'open') hole(46, 26 + open * 8);
+    else if (m === 'grin') { c.moveTo(118, my - 18); c.quadraticCurveTo(192, my + 82 + open * 8, 266, my - 18); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.fillRect(136, my - 14, 112, 17); }
+    else if (m === 'smile') { c.moveTo(132, my - 14); c.quadraticCurveTo(192, my + 36 + open * 20, 252, my - 14); c.stroke(); }
+    else if (m === 'frown') { c.moveTo(140, my + 18); c.quadraticCurveTo(192, my - 30, 244, my + 18); c.stroke(); }
+    else if (m === 'smirk') { c.moveTo(140, my + 6); c.quadraticCurveTo(210, my + 26, 256, my - 22); c.stroke(); }
+    else if (m === 'wavy') { c.moveTo(134, my + 6); c.bezierCurveTo(164, my - 30, 190, my + 34, 214, my); c.quadraticCurveTo(232, my - 18, 252, my + 4); c.stroke(); }
+    else { c.moveTo(152, my); c.lineTo(232, my + open * 4); c.stroke(); }
+    const drop = (x, y, s) => { c.fillStyle = '#7fd6ff'; c.lineWidth = 7; c.beginPath(); c.moveTo(x, y - s * 1.7); c.quadraticCurveTo(x + s, y - s * .2, x + s * .8, y); c.arc(x, y, s * .8, 0, Math.PI); c.quadraticCurveTo(x - s, y - s * .2, x, y - s * 1.7); c.fill(); c.stroke(); };
+    if (f.sweat) { drop(336, 110, 22); drop(52, 178, 16); } if (f.tear) { drop(96, 262, 20); drop(288, 262, 20); } }));
+  return faces.get(k);
+}
+
+// ---------------------------------------------------------------- people from options
+// pose = right arm [forward, out, elbow, inward], left arm [same], lean, head tilt, leg swing, sit
+const A = (r, l = r, lean = 0, tilt = 0, legs = 0, sit = 0) => [...r, ...l, lean, tilt, legs, sit];
+const DOWN = [0, 14, 8, 0];
+const POSES = {
+  stand: A(DOWN), wave: A([0, 150, 30, -10], DOWN, 0, -6), cheer: A([0, 158, 12, 0], [0, 158, 12, 0], -4), point: A([82, 12, 4, 0], DOWN, 4), shrug: A([10, 42, 100, -30], [10, 42, 100, -30], 0, 10),
+  hold: A([42, 6, 66, 14], [42, 6, 66, 14]), offer: A([72, 4, 22, 6], DOWN, 6), hide: A([-34, 8, 20, 40], [-34, 8, 20, 40], 0, -8), cross: A([28, 4, 98, 62], [34, 4, 98, 62]), facepalm: A([55, 14, 138, 34], DOWN, 10, 14),
+  think: A([44, 4, 132, 26], [30, 4, 80, 50], 0, 8), panic: A([46, 40, 142, 10], [46, 40, 142, 10], -5), walk: A([26, 10, 24, 0], [-26, 10, 24, 0], 6, 0, 26), run: A([55, 14, 85, 0], [-45, 14, 85, 0], 16, 0, 46),
+  eat: A([50, 8, 118, 28], [30, 6, 70, 10], 8, 6), mic: A([40, 4, 118, 22], DOWN, 0, -4), show: A([60, 28, 40, -8], [60, 28, 40, -8]), sit: A([20, 8, 50, 0], [20, 8, 50, 0], 0, 0, 0, 1) };
+const AGES = { child: { k: .66, head: 1.22 }, adult: { k: 1, head: 1 }, old: { k: .93, head: 1.02, stoop: 9 } };
+const BODIES = { slim: { w: .82, h: 1 }, round: { w: 1.3, h: .95 }, tall: { w: .92, h: 1.18 }, average: { w: 1, h: 1 } };
+function person(o = {}) {
+  const age = AGES[o.age || 'adult'], body = BODIES[o.body || 'average'], skin = o.skin || '#f7c09a', hc = o.hairColor || (o.age === 'old' ? '#e8e4ee' : '#5a3226'), top = o.top || TEAL, legc = o.bottom || '#4a4f9c', w = body.w;
+  const root = grp(scene), all = grp(root); all.scale.setScalar(age.k);
+  const hips = grp(all, 0, 1.55 * body.h, 0), legs = [-1, 1].map((s) => { const g = grp(hips, s * .37 * w, 0, 0); add(g, cap(.25, 1.0 * body.h), legc, 0, -.72 * body.h, 0); add(g, rbox(.6, .34, .86, .16), o.shoes || INK, 0, -1.38 * body.h, .14); return g; });
+  const spine = grp(hips), dress = o.wear === 'dress';
+  add(spine, geo('bean' + dress, () => new THREE.LatheGeometry([[0, -.3], [dress ? 1.05 : .66, -.22], [dress ? .9 : .76, .25], [.68, .9], [.56, 1.45], [.4, 1.75], [0, 1.84]].map((p) => new THREE.Vector2(...p)), 30)), top, 0, 0, 0, { s: [w, body.h, w * .8] });
+  if (o.wear === 'apron') { add(spine, rbox(.88 * w, 1.25, .12, .06), o.accent || CREAM, 0, .42 * body.h, .64 * w, { r: [-4, 0, 0] }); }
+  if (o.wear === 'overalls') { add(spine, rbox(.8 * w, .9, .14, .07), legc, 0, .55 * body.h, .58 * w, { r: [-8, 0, 0] }); for (const s of [-1, 1]) add(spine, ball(.09), MUSTARD, s * .3 * w, .95 * body.h, .66 * w, { line: false }); }
+  if (o.wear === 'suit') { add(spine, rbox(.34, .9, .1, .05), CREAM, 0, 1.05 * body.h, .52 * w, { r: [-13, 0, 0] }); add(spine, rbox(.16, .7, .12, .06), o.accent || CORAL, 0, .98 * body.h, .58 * w, { r: [-13, 0, 0] }); }
+  if (o.sash) add(spine, rbox(.28, 1.8, .1, .05), o.sash, 0, .75 * body.h, .66 * w, { r: [-6, 0, 36] });
+  const R = .98 * age.head, head = grp(spine, 0, 1.76 * body.h + R * .78, 0);
+  add(head, ball(R, 40), skin, 0, 0, 0, { s: [1.04, .97, 1] });
+  for (const s of [-1, 1]) add(head, ball(.19 * age.head), skin, s * R * 1.02, -.06, 0, { s: [.7, 1, 1] });
+  add(head, ball(.16 * age.head), o.nose || '#ee9c80', 0, -R * .1, R * 1.0, { s: [1.1, .9, 1] });
+  const face = add(head, geo('face' + R, () => new THREE.SphereGeometry(R * 1.012, 40, 32, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .86, 1.8)), new THREE.MeshToonMaterial({ gradientMap: ramp, transparent: true, depthWrite: false, map: faceTex('neutral', 0, 0, 0) }), 0, 0, 0, { line: false, cast: false, s: [1.04, .97, 1] });
+  // hair: a tilted cap leaves the face clear
+  const hair = o.hair || 'short', dome = (k, tilt) => add(head, geo(`dome${R},${k}`, () => new THREE.SphereGeometry(R * k, 36, 20, 0, Math.PI * 2, 0, Math.PI * .46)), hc, 0, .03, -.03, { r: [tilt, 0, 0] });
+  if (hair !== 'bald') dome(1.09, -30);
+  if (hair === 'bob' || hair === 'long') { add(head, ball(R * 1.02), hc, 0, hair === 'long' ? -.45 : -.12, -.42, { s: [1.18, hair === 'long' ? 1.35 : 1, .72] }); for (const s of [-1, 1]) add(head, cap(.24, hair === 'long' ? 1.2 : .62), hc, s * R * .98, hair === 'long' ? -.45 : -.16, -.02); }
+  if (hair === 'bun') add(head, ball(R * .46), hc, 0, R * 1.14, -.2);
+  if (hair === 'curly') for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .25 + .75 * noise(i + 3), r = Math.sqrt(1 - y * y * .8); add(head, ball(.33, 14), hc, Math.cos(a) * r * R, y * R, Math.sin(a) * r * R * .8 - .18); }
+  if (hair === 'spiky') for (let i = 0; i < 9; i++) add(head, geo('spike', () => new THREE.ConeGeometry(.26, .7, 12)), hc, (i % 3 - 1) * .42, R * 1.02 - .08 * Math.abs(i % 3 - 1), (Math.floor(i / 3) - 1.3) * .36, { r: [(Math.floor(i / 3) - 1) * 25, 0, (1 - i % 3) * 25] });
+  if (hair === 'quiff') add(head, ball(.52), hc, .12, R * .9, R * .42, { s: [1.3, .8, .9] });
+  if (hair === 'bald' && o.age === 'old') for (const s of [-1, 1]) add(head, ball(.3), hc, s * R * .92, .12, -.25);
+  if (o.glasses) { for (const s of [-1, 1]) add(head, geo('rim', () => new THREE.TorusGeometry(.27, .045, 10, 28)), INK, s * .33, .08, R * 1.06, { line: false }); add(head, rbox(.2, .06, .06, .02), INK, 0, .1, R * 1.08, { line: false }); }
+  if (o.mustache) for (const s of [-1, 1]) add(head, cap(.11, .36), hc, s * .25, -R * .27, R * .99, { r: [0, 0, s * 70] });
+  if (o.beard) add(head, ball(R * .62), hc, 0, -R * .78, R * .42, { s: [1.15, .8, .75] });
+  const hat = grp(head, 0, R * .66, 0), hcol = o.hatColor || MUSTARD;
+  if (o.hat === 'straw' || o.hat === 'sun') { add(hat, cyl(R * 1.42, R * 1.48, .1, 40), hcol); add(hat, cyl(R * .68, R * .84, .62, 32), hcol, 0, .3, 0); add(hat, cyl(R * .85, R * .86, .18, 32), CORAL, 0, .14, 0, { line: false }); }
+  if (o.hat === 'cap') { add(hat, ball(R * .86), hcol, 0, -.05, -.05, { s: [1, .62, 1] }); add(hat, rbox(.95, .1, .8, .05), hcol, 0, .02, R * .82, { r: [-8, 0, 0] }); }
+  if (o.hat === 'chef') { add(hat, cyl(R * .62, R * .62, .7), '#ffffff', 0, .35, 0); for (let i = 0; i < 5; i++) add(hat, ball(.42), '#ffffff', Math.cos(i * 1.26) * .34, .82, Math.sin(i * 1.26) * .34); }
+  if (o.hat === 'top') { add(hat, cyl(R * .98, R * .98, .12), INK); add(hat, cyl(R * .62, R * .62, 1.05), INK, 0, .56, 0); add(hat, cyl(R * .64, R * .64, .2), CORAL, 0, .18, 0, { line: false }); }
+  const sticker = o.sticker ? board(hat, o.sticker, .92, .56, .34, o.hat === 'top' ? .62 : .36, R * .9, '#ffe14d', INK) : null; if (sticker) sticker.rotation.set(-.12, .2, -.14);
+  const arms = [1, -1].map((s) => { const sh = grp(spine, s * .6 * w, 1.42 * body.h, 0); add(sh, cap(.2, .55), top, 0, -.42, 0); const el = grp(sh, 0, -.84, 0); add(el, cap(.17, .52), o.sleeves === 'short' ? skin : top, 0, -.35, 0); const hand = grp(el, 0, -.82, 0); add(hand, ball(.27), skin); add(hand, ball(.11), skin, -s * .2, .06, .16); return { s, sh, el, hand }; });
+  return { root, head, spine, hips, legs, arms, hat, hatY: R * .66, sticker, face, R, age, body,
+    set(q, t, T, talking) {
+      root.position.set(...q.at); root.position.y += q.hop ? Math.abs(Math.sin(T * 9 + q.at[0])) * q.hop : 0; root.rotation.set(0, q.yaw * D, q.roll * D); root.scale.setScalar(q.size);
+      const p = q.pose.slice(); if (p[10] > 0) { legs.forEach((l, i) => l.rotation.x = Math.sin(T * 10 + i * Math.PI) * p[10] * D); const sw = Math.sin(T * 10); p[0] *= sw; p[4] *= sw; } else legs.forEach((l) => l.rotation.x = -p[11] * 85 * D);
+      hips.position.y = 1.55 * body.h - p[11] * .75 + Math.sin(T * 2.2 + q.at[0]) * .015;
+      spine.rotation.x = (p[8] + (age.stoop || 0)) * D; head.rotation.set((q.nod - (age.stoop || 0)) * D, q.turn * D, p[9] * D);
+      arms.forEach((a, i) => { const [f, o2, e, inw] = p.slice(i * 4, i * 4 + 4); a.sh.rotation.set(-f * D, 0, a.s * o2 * D); a.el.rotation.set(-e * D, 0, -a.s * inw * D); });
+      if (q.wag) arms[0].el.rotation.z += Math.sin(T * 12) * .35 * q.wag;
+      face.material.map = faceTex(q.face, talking > .55 ? 3 : talking > .12 ? 2 : 0, Math.round(q.look[0] * 2) / 2, Math.round(q.look[1] * 2) / 2);
+      hat.position.set(0, this.hatY, 0); hat.rotation.set(0, 0, 0);
+      if (q.hatOff > 0) { root.updateMatrixWorld(true); const h = arms[0].hand.getWorldPosition(new V()).add(arms[1].hand.getWorldPosition(new V())).multiplyScalar(.5); h.y -= .1; h.z += .25; head.worldToLocal(h); hat.position.lerp(h, q.hatOff); const qi = head.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(root.getWorldQuaternion(new THREE.Quaternion())); hat.quaternion.slerp(qi, q.hatOff); }
+      if (sticker) sticker.visible = q.sticker > .5;
+    } };
+}
+const SKINS = ['#f7c09a', '#e8a678', '#b9744a', '#8a5436', '#ffd2b0'], TOPS = ['#ff6f59', '#ffc233', '#1fa39a', '#7b6ad8', '#ff8fb1', '#4aa8e0', '#8cc152', '#f4f0e6'], HAIRS = ['short', 'bob', 'bun', 'curly', 'spiky', 'long', 'quiff', 'bald'];
+const anyone = (i) => { const r = rng(i * 331 + 5), pick = (a) => a[Math.floor(r() * a.length)]; return { age: pick(['adult', 'adult', 'adult', 'old', 'child']), body: pick(['slim', 'round', 'tall', 'average']), hair: pick(HAIRS), hairColor: pick(['#3b2320', '#8a4a22', '#e2a63c', '#221a2e', '#c8c4d0', '#d1512f']), skin: pick(SKINS), top: pick(TOPS), bottom: pick(['#4a4f9c', '#6b4a3a', '#2f6f6a', '#5d3b66']), wear: pick(['shirt', 'shirt', 'dress', 'overalls', 'apron']), hat: pick(['none', 'none', 'none', 'cap', 'straw']), hatColor: pick(TOPS), glasses: r() < .18 }; };
+
+// ---------------------------------------------------------------- props (all stand on their origin)
+const PROPS = {
+  tomato(g, p) { add(g, ball(.42), p.color || '#ff3b30', 0, .36, 0, { s: [1.08, .9, 1.08] }); for (let i = 0; i < 5; i++) add(g, cap(.055, .2), '#3f9b3a', Math.cos(i * 1.26) * .13, .74, Math.sin(i * 1.26) * .13, { r: [Math.sin(i * 1.26) * 75, 0, -Math.cos(i * 1.26) * 75], line: false }); add(g, cyl(.04, .06, .22, 8), '#2f7d32', 0, .84, 0); },
+  apple(g, p) { add(g, ball(.42), p.color || '#e23b4e', 0, .4, 0, { s: [1, .95, 1] }); add(g, cyl(.04, .04, .3, 8), '#6b4a3a', 0, .9, 0); add(g, ball(.16), '#4ea93f', .17, .9, 0, { s: [1.3, .4, .8] }); },
+  pumpkin(g, p) { for (let i = 0; i < 6; i++) add(g, ball(.36), p.color || '#ff8a1f', Math.cos(i * 1.047) * .22, .4, Math.sin(i * 1.047) * .22, { s: [1, 1.1, 1] }); add(g, cyl(.07, .1, .3, 8), '#5f7d2f', 0, .9, 0); },
+  egg(g, p) { add(g, ball(.3), p.color || '#fff3da', 0, .38, 0, { s: [1, 1.3, 1] }); },
+  jar(g, p) { add(g, cyl(.36, .36, .7), p.color || '#b0306a', 0, .36, 0); add(g, cyl(.39, .39, .16), MUSTARD, 0, .79, 0); add(g, rbox(.46, .28, .05, .02), CREAM, 0, .36, .36, { line: false }); },
+  cake(g, p) { add(g, cyl(.8, .8, .5), p.color || '#ff9db5', 0, .25, 0); add(g, cyl(.55, .55, .4), CREAM, 0, .7, 0); add(g, ball(.18), '#e23b4e', 0, 1.02, 0); },
+  box(g, p) { add(g, rbox(.9, .9, .9, .09), p.color || '#d79a55', 0, .45, 0); add(g, rbox(.2, .93, .93, .02), '#f3d9a4', 0, .45, 0, { line: false }); },
+  crate(g, p) { add(g, rbox(1.7, .7, 1.2, .1), p.color || '#c98a4b', 0, .35, 0); for (let i = 0; i < 6; i++) PROPS.tomato(grp(g, (i % 3 - 1) * .5, .42, (i < 3 ? -1 : 1) * .24), {}); },
+  balloon(g, p) { add(g, ball(.6), p.color || LILAC, 0, 3.2, 0, { s: [1, 1.2, 1] }); add(g, cyl(.02, .02, 2.6, 6), INK, 0, 1.3, 0, { line: false }); },
+  coin(g) { add(g, cyl(.36, .36, .12), MUSTARD, 0, .36, 0, { r: [90, 0, 0] }); },
+  sticker(g, p) { const b = board(g, p.text || '2 FOR $1', 1.1, .68, 0, .34, 0, '#ffe14d'); b.userData.flat = true; },
+  sign(g, p) { add(g, cyl(.1, .1, 2, 10), '#8a5a3a', 0, 1, -.15); board(g, p.text || 'SIGN', p.w || 3, p.h || 1.4, 0, 2.3, 0, p.color || CREAM); },
+  bin(g, p) { add(g, cyl(.85, .68, 1.7), p.color || '#6c7a89', 0, .85, 0); add(g, cyl(.93, .93, .16), '#56616e', 0, 1.74, 0); },
+  table(g, p) { add(g, rbox(3.4, .24, 1.4, .1), p.color || '#c98a4b', 0, 1.9, 0); for (const x of [-1.45, 1.45]) add(g, rbox(.22, 1.8, 1.1, .08), '#8a5a3a', x, .9, 0); },
+  stall(g, p) { PROPS.table(g, {}); for (const x of [-1.7, 1.7]) add(g, cyl(.09, .09, 5.4, 8), '#8a5a3a', x, 2.7, -.6); for (let i = 0; i < 6; i++) add(g, rbox(.66, .3, 2, .12), i % 2 ? CREAM : (p.color || CORAL), -1.65 + i * .66, 5.45, -.2, { r: [14, 0, 0] }); if (p.text) board(g, p.text, 3, .9, 0, 4.6, .4); },
+  truck(g, p) { add(g, rbox(4.2, 1.2, 2.2, .25), p.color || '#4aa8e0', -.6, 1.5, 0); add(g, rbox(1.8, 2.1, 2.2, .4), p.color || '#4aa8e0', 2.35, 1.95, 0); add(g, rbox(1.0, .8, 2.26, .2), '#dff6ff', 2.6, 2.4, 0); for (const x of [-2, .2, 2.4]) for (const z of [-1.1, 1.1]) add(g, cyl(.62, .62, .4), INK, x, .62, z, { r: [90, 0, 0] }); for (let i = 0; i < 26; i++) PROPS.tomato(grp(g, -2.4 + (i % 7) * .6, 2.05 + Math.floor(i / 14) * .55, (Math.floor(i / 7) % 2 - .5) * .9), {}); if (p.text) board(g, p.text, 2.8, .8, -.6, 1.5, 1.2); },
+  barrow(g, p) { add(g, rbox(2, .7, 1.3, .2), p.color || TEAL, 0, 1.1, 0); add(g, cyl(.5, .5, .25), INK, .9, .5, 0, { r: [90, 0, 0] }); for (const z of [-.45, .45]) add(g, cyl(.07, .07, 1.8, 8), INK, -1.5, 1.1, z, { r: [0, 0, 72] }); for (let i = 0; i < 9; i++) PROPS.tomato(grp(g, -.65 + (i % 4) * .43, 1.35 + Math.floor(i / 4) * .4, (i % 2 - .5) * .5), {}); },
+  stage(g, p) { add(g, rbox(9, 1.2, 4, .2), p.color || '#c98a4b', 0, .6, 0); add(g, rbox(9.1, .28, 4.1, .1), CORAL, 0, 1.2, 0); },
+  mic(g) { add(g, cyl(.07, .07, .6, 8), INK, 0, -.1, 0); add(g, ball(.24), '#8d93a6', 0, .3, 0); },
+  spoon(g) { add(g, cyl(.11, .11, 2.6, 10), '#cfd6e4', 0, 1.3, 0); add(g, ball(.62), '#cfd6e4', 0, 2.85, 0, { s: [1, 1.3, .4] }); },
+  trophy(g) { add(g, rbox(.8, .3, .8, .08), '#8a5a3a', 0, .15, 0); add(g, cyl(.12, .2, .5), MUSTARD, 0, .55, 0); add(g, cyl(.6, .25, .8), MUSTARD, 0, 1.15, 0); },
+};
+// layouts for count > 1: offsets of item j
+function spot(a, j, n, gap) {
+  if (a === 'row') return [(j - (n - 1) / 2) * gap, 0, 0];
+  if (a === 'grid') { const c = Math.ceil(Math.sqrt(n)); return [(j % c - (c - 1) / 2) * gap, 0, -Math.floor(j / c) * gap]; }
+  if (a === 'ring') return [Math.cos(j / n * 6.283) * gap, 0, Math.sin(j / n * 6.283) * gap];
+  if (a === 'scatter') { const r = rng(j * 97 + 3); return [(r() - .5) * gap, 0, (r() - .5) * gap * .6]; }
+  if (a === 'heap') { let base = 1; while (base * (base + 1) * (2 * base + 1) / 6 < n) base++; let k = j, s = base, y = 0; while (k >= s * s) { k -= s * s; s--; y++; } return [(k % s - (s - 1) / 2) * gap, y * gap * .72, (Math.floor(k / s) - (s - 1) / 2) * gap * .8]; }
+  throw new Error('unknown arrange ' + a);
+}
+
+// ---------------------------------------------------------------- places
+const sets = {}, SKY = {};
+function place(name, sky, build) { const g = grp(scene); sets[name] = g; SKY[name] = sky; build(g); }
+const floor = (g, color, stripes, rep = 14) => { const t = tex(256, 256, (c) => { c.fillStyle = color; c.fillRect(0, 0, 256, 256); c.fillStyle = stripes; c.fillRect(0, 0, 128, 128); c.fillRect(128, 128, 128, 128); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); const m = add(g, new THREE.PlaneGeometry(160, 160), new THREE.MeshToonMaterial({ map: t, gradientMap: ramp }), 0, 0, 0, { line: false, cast: false, r: [-90, 0, 0] }); return m; };
+const tree = (g, x, z, k = 1) => { const t = grp(g, x, 0, z); t.scale.setScalar(k); add(t, cyl(.3, .45, 2.4, 10), '#8a5a3a', 0, 1.2, 0); add(t, ball(1.7), '#4fae62', 0, 3.4, 0); add(t, ball(1.2), '#63c06a', 1.1, 2.9, .4); add(t, ball(1.1), '#63c06a', -1.1, 3, .2); };
+const house = (g, x, z, wall, roof, ry = 0, w = 7) => { const h = grp(g, x, 0, z); h.rotation.y = ry * D; add(h, rbox(w, 5.4, 4, .25), wall, 0, 2.7, 0); add(h, geo('roof' + w, () => new THREE.CylinderGeometry(.01, w * .75, 2.8, 4, 1)), roof, 0, 6.8, 0, { r: [0, 45, 0], s: [1, 1, .62] }); add(h, rbox(1.4, 2.5, .2, .12), roof, -w * .22, 1.25, 2.02); for (const [dx, dy] of [[w * .22, 2.2], [-w * .22, 4.1], [w * .22, 4.1]]) { add(h, rbox(1.4, 1.2, .18, .1), CREAM, dx, dy, 2.02); add(h, rbox(1.08, .9, .2, .05), '#9fe0ee', dx, dy, 2.04, { line: false }); } };
+const cloud = (g, x, y, z) => { for (let i = 0; i < 4; i++) add(g, ball(1.5), '#ffffff', x + i * 1.5 - 2.2, y + (i % 2) * .7, z, { line: false, cast: false, paint: { glow: .35 } }); };
+place('yard', ['#62cfe0', '#fff0d2'], (g) => {
+  floor(g, '#a5d45a', '#9bcc50', 26); house(g, -9, -13, '#ffd9a0', CORAL, 16); house(g, 9.5, -14, '#cbb7f5', '#6a55b8', -18); tree(g, 0, -17, 1.5); tree(g, -16, -8); tree(g, 16, -7, 1.2);
+  for (let x = -22; x <= 22; x += 1.15) add(g, rbox(.7, 2.0, .2, .18), CREAM, x, 1.0, -6.4); for (const y of [.55, 1.45]) add(g, rbox(46, .22, .1, .04), '#e8d9b8', 0, y, -6.55);
+  for (let i = 0; i < 16; i++) { const x = (i % 2 ? 1 : -1) * (5.2 + noise(i) * 7), z = -5.4 + noise(i + 20) * 3; add(g, ball(.45), '#4fae62', x, .2, z, { s: [1.2, .8, 1.2] }); add(g, ball(.17), [CORAL, MUSTARD, '#ff8fb1'][i % 3], x, .65, z + .1); } cloud(g, -12, 16, -30); cloud(g, 11, 20, -32); });
+place('shop', ['#ffe2c0', '#ffeeda'], (g) => {
+  floor(g, '#f6e3c5', '#e9cfa8', 34); add(g, rbox(44, 16, .5, .1), '#8fd6c8', 0, 8, -9, { line: false });
+  for (let s = -2; s <= 2; s++) { const x = s * 5.6; add(g, rbox(5.2, 7.4, .5, .12), '#c98a4b', x, 3.7, -8.2); for (let r = 0; r < 3; r++) { add(g, rbox(5.2, .2, 1.3, .06), '#8a5a3a', x, 1.2 + r * 2.2, -7.6); for (let i = 0; i < 6; i++) { const h = .8 + noise(s * 31 + r * 7 + i) * .8; if (s === 0 && r === 1) continue; add(g, rbox(.6, h, .6, .12), TOPS[(i + r + s + 8) % TOPS.length], x - 2 + i * .8, 1.3 + r * 2.2 + h / 2, -7.5); } } }
+  for (const x of [-9, 9]) add(g, cyl(.9, 1.4, 1, 24), CORAL, x, 11.5, -5); });
+place('square', ['#57c3e8', '#ffeccd'], (g) => {
+  floor(g, '#f0cfa3', '#e6c092', 30); [['#ffb6a0', '#b4485e'], ['#ffd77a', '#c2603c'], ['#cbb7f5', '#6a55b8'], ['#9fdcc4', '#2f8a7d'], ['#ffc0d4', '#a84a7a']].forEach(([a, b], i) => house(g, (i - 2) * 8.4, -24 + Math.abs(i - 2) * 1.6, a, b, (2 - i) * 7));
+  add(g, rbox(3, 13, 3, .3), CREAM, -10, 6.5, -30); add(g, ball(1.1), MUSTARD, -10, 14, -30); board(g, '12', 2, 2, -10, 11, -28.4);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 22; i++) { const x = -15.75 + i * 1.5; add(g, geo('flag', () => new THREE.ConeGeometry(.45, .9, 3)), TOPS[(i + r) % 6], x, 10.6 + r * 2.2 + ((x / 16) ** 2) * 1.6, -13 - r * 3, { r: [180, 0, 0], line: false }); }
+  tree(g, -15, -12); tree(g, 15, -13); cloud(g, 9, 24, -40); cloud(g, -15, 20, -40); });
+place('kitchen', ['#ffdca8', '#ffdca8'], (g) => {
+  floor(g, '#d9a066', '#cd9258', 30); add(g, rbox(40, 18, .5, .1), '#ffd9a0', 0, 9, -6.3, { line: false });
+  for (let x = -12; x <= 12; x += 1.5) for (let y = 0; y < 3; y++) add(g, rbox(1.4, 1.4, .1, .08), (Math.round(x / 1.5) + y) % 2 ? '#9fe0ee' : CREAM, x, 2.9 + y * 1.5, -6, { line: false });
+  add(g, rbox(5.4, 4.6, .3, .15), '#c98a4b', 3.6, 9, -6); add(g, rbox(4.8, 4, .2, .1), '#2b2f6e', 3.6, 9, -5.9, { line: false }); add(g, ball(.7), '#fff3b0', 4.7, 10, -5.8, { line: false, paint: { glow: .9 } }); for (const [w, h] of [[.18, 4], [4.8, .18]]) add(g, rbox(w, h, .12, .04), '#c98a4b', 3.6, 9, -5.7);
+  add(g, rbox(18, 2.2, 2, .12), TEAL, 0, 1.1, -5); add(g, rbox(18.4, .25, 2.3, .08), CREAM, 0, 2.3, -5); });
+
+// ---------------------------------------------------------------- film
+const actors = {}; for (const [n, a] of Object.entries(F.cast)) if (a.look) actors[n] = person(a.look);
+const bank = new Map(), crowd = [];
+const member = (i) => { while (crowd.length <= i) crowd.push(person(anyone(crowd.length))); return crowd[i]; };
+F.shots.forEach((s) => { (s.props || []).forEach((p, i) => { if (!PROPS[p.kind]) throw new Error('unknown prop ' + p.kind + '; known: ' + Object.keys(PROPS).join(' '));
+  bank.set(s.id + '/' + i, Array.from({ length: p.count || 1 }, (_, j) => { const g = grp(scene), inner = grp(g); PROPS[p.kind](inner, { ...p, color: p.colors ? p.colors[j % p.colors.length] : p.color }); g.visible = false; return g; })); });
+  if (s.crowd) for (let i = 0; i < [s.crowd].flat().reduce((a, c) => a + c.n, 0); i++) member(i); });
+const REST = { at: [0, 0, 0], yaw: 0, roll: 0, size: 1, pose: POSES.stand, face: 'neutral', look: [0, 0], nod: 0, turn: 0, hop: 0, wag: 0, hatOff: 0, sticker: 0 };
+const mixv = (a, b, k) => Array.isArray(b) ? b.map((v, i) => lerp(a[i], v, k)) : typeof b === 'number' ? lerp(a, b, k) : k > 0 ? b : a;
+function state(cues, t) { const q = { ...REST }; for (const c of cues) { if ((c.t || 0) > t + 1e-6) break; const k = c.over ? EASE[c.ease || 'smooth'](clamp((t - (c.t || 0)) / c.over)) : 1;
+  for (let n in c) { if (n === 't' || n === 'over' || n === 'ease') continue; if (!(n in REST)) throw new Error('unknown field ' + n); let v = c[n]; if (n === 'pose') { if (!POSES[v]) throw new Error('unknown pose ' + v + '; known: ' + Object.keys(POSES).join(' ')); v = POSES[v]; } q[n] = mixv(q[n], v, k); } } return q; }
+const out = document.getElementById('c'), g2 = out.getContext('2d'), spans = []; { let a = 0; for (const s of F.shots) { spans.push([a, a + s.frames]); a += s.frames; } }
+const TOTAL = spans[spans.length - 1][1];
+
+function stageShot(s, t, T, n) {
+  for (const [name, a] of Object.entries(actors)) { const cues = (s.actors || {})[name]; a.root.visible = !!cues; if (cues) a.set(state(cues, t), t, T, F.talk?.[name]?.[n] || 0); }
+  crowd.forEach((c) => c.root.visible = false); let ci = 0;
+  for (const c of [s.crowd || []].flat()) { const cols = c.cols || Math.ceil(Math.sqrt(c.n * 1.6)), gap = c.gap || 2.3, at = c.at || [0, 0, -6];
+    for (let j = 0; j < c.n; j++, ci++) { const m = member(ci), row = Math.floor(j / cols), r = rng(ci * 53 + 7), born = (c.t || 0) + j * (c.each || 0); if (t < born) continue; m.root.visible = true;
+      const x = at[0] + (j % cols - (cols - 1) / 2) * gap + (row % 2 - .5) * gap * .45 + (r() - .5) * .5, z = at[2] - row * gap * .9, pop = c.each ? EASE.back(clamp((t - born) / .2)) : 1;
+      m.set({ ...REST, at: [x, at[1], z], yaw: (c.yaw || 0) + (r() - .5) * 24, size: Math.max(.01, pop), pose: POSES[c.poses ? c.poses[ci % c.poses.length] : c.pose || 'stand'], face: c.faces ? c.faces[ci % c.faces.length] : c.face || 'happy', hop: c.hop || 0 }, t, T, c.chant ? Math.max(0, Math.sin(T * 14 + ci)) : 0); } }
+  scene.updateMatrixWorld(true); for (const l of bank.values()) for (const g of l) g.visible = false;
+  (s.props || []).forEach((p, i) => bank.get(s.id + '/' + i).forEach((g, j) => {
+    const born = (p.t0 ?? 0) + j * (p.each || 0); if (t < born || t >= (p.t1 ?? 1e9)) return; g.visible = true;
+    let at = (p.at || [0, 0, 0]).slice(), rot = p.rot || [0, 0, 0], size = p.size || 1;
+    if (p.grow) size = lerp(p.grow.from ?? size, p.grow.to ?? size, EASE[p.grow.ease || 'smooth'](clamp((t - (p.grow.t || 0)) / (p.grow.over || 1))));
+    if (p.on) { const a = actors[p.on]; if (!a) throw new Error('unknown actor ' + p.on); const hs = (k) => a.arms[k].hand.getWorldPosition(new V());
+      const w = p.part === 'hands' ? hs(0).add(hs(1)).multiplyScalar(.5) : p.part === 'handL' ? hs(1) : p.part === 'hat' ? a.hat.localToWorld(new V(.3, .35, 1)) : hs(0);
+      at = [w.x + at[0], w.y + at[1], w.z + at[2]]; }
+    if (p.count > 1) { const o = spot(p.arrange || 'heap', j, p.count, (p.gap || .9) * size); at = at.map((v, k) => v + o[k]); }
+    if (p.to) { const k = EASE[p.ease || 'smooth'](clamp((t - (p.move?.[0] || 0)) / ((p.move?.[1] ?? 1) - (p.move?.[0] || 0)))); at = at.map((v, q) => lerp(v, p.to[q], k)); if (p.arc) at[1] += Math.sin(k * Math.PI) * p.arc; if (p.tumble) rot = [rot[0], rot[1], rot[2] + k * p.tumble]; }
+    let sq = 1; if (p.drop != null) { const d = p.drop + j * (p.each || 0), u = clamp((t - d) / .25), b = t - d - .25; if (t < d) { g.visible = false; return; } at[1] += 9 * (1 - u * u); if (b > 0) sq = 1 - .25 * Math.exp(-b * 9) * Math.cos(b * 26); }
+    const pop = p.pop || p.each ? Math.max(.01, EASE.back(clamp((t - born) / .2))) : 1;
+    g.position.set(...at); g.rotation.set(rot[0] * D, (rot[1] + (p.spin || 0) * t) * D, rot[2] * D); g.scale.set(size * pop / Math.sqrt(sq), size * pop * sq, size * pop / Math.sqrt(sq));
+    if (p.shake) g.position.x += Math.sin(T * 60 + j) * p.shake;
+  }));
+}
+// camera: "pos"+"look", or "on": actor (aims at the head) / "look" with distance "d", azimuth "az", elevation "el", "f" = screen height of the target (0 top, 1 bottom)
+function shoot(s, t, n) {
+  const c = s.cam, k = EASE[c.ease || 'smooth'](clamp((t - (c.from || 0)) / (c.over || s.dur)));
+  let look, pos, fov = c.fov || 40;
+  if (c.d) { let d = lerp(c.d, c.d2 ?? c.d * .93, k); look = c.on ? (c.part === 'sticker' ? actors[c.on].sticker : actors[c.on].head).getWorldPosition(new V()) : new V(...c.look);
+    if (c.look2) look.lerp(new V(...c.look2), k); const az = (c.az || 0) * D, el = (c.el ?? 4) * D;
+    pos = new V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d); look.y -= (.5 - (c.f ?? .42)) * 2 * d * Math.tan(fov * D / 2); pos.add(look); }
+  else { pos = new V(...c.pos); look = new V(...c.look); if (c.pos2) pos.lerp(new V(...c.pos2), k); if (c.look2) look.lerp(new V(...c.look2), k); }
+  for (const p of c.punch || []) if (t >= p.t) fov *= lerp(1, p.k ?? .78, smooth(0, .1, t - p.t));
+  for (const h of c.shake || []) if (t >= h.t && t < (h.end ?? 1e9)) { const e = h.end ? h.k : Math.exp(-(t - h.t) * 7) * h.k; pos.x += (noise(n) - .5) * 2 * e; pos.y += (noise(n + 500) - .5) * 2 * e; }
+  camera.fov = fov; camera.position.copy(pos); camera.lookAt(look); if (c.roll) camera.rotateZ(c.roll * D); camera.updateProjectionMatrix();
+}
+
+// ---------------------------------------------------------------- 2D layer
+const slab = (x, y, w, h, r, fill, tilt = 0) => { g2.save(); g2.translate(x, y); g2.rotate(tilt * D); g2.lineWidth = 9; g2.strokeStyle = INK; g2.fillStyle = INK; g2.beginPath(); g2.roundRect(-w / 2, -h / 2 + 12, w, h, r); g2.fill(); g2.fillStyle = fill; g2.beginPath(); g2.roundRect(-w / 2, -h / 2, w, h, r); g2.fill(); g2.stroke(); g2.restore(); };
+const word = (x, y, str, size, fill, line = .2) => { g2.font = `${size}px Toy`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round'; if (line) { g2.strokeStyle = INK; g2.lineWidth = size * line; g2.strokeText(str, x, y + size * .04); } g2.fillStyle = fill; g2.fillText(str, x, y); };
+const money = (v, e) => (e.prefix || '') + Math.round(v).toLocaleString('en-US') + (e.suffix || '');
+function overlay(s, t, T, n) {
+  for (const e of s.fx || []) { const a = t - (e.t || 0); if (a < 0 || a >= (e.over ?? 99)) continue; const z = EASE.back(clamp(a / .2 + .2));
+    if (e.kind === 'tally') { // the escalation meter: what has grown, and to how much
+      const v = lerp(e.from ?? e.to, e.to, EASE.out(clamp(a / (e.roll || .7)))), bump = 1 + .1 * Math.exp(-Math.max(0, a - (e.roll || .7)) * 14) * (a > (e.roll || .7) ? 1 : 0);
+      g2.save(); g2.translate(e.x ?? 540, e.y ?? 360); g2.scale(z * bump, z * bump); g2.font = '150px Toy'; const w = Math.max(430, g2.measureText(money(e.to, e)).width + 130); slab(0, 0, w, 250, 48, e.color || MUSTARD, -2); g2.rotate(-2 * D); word(0, -68, e.label, 56, INK, 0); word(0, 42, money(v, e), 144, '#fff', .2); g2.restore(); }
+    if (e.kind === 'tag') { g2.save(); g2.translate(e.x ?? 540, e.y ?? 360); g2.scale(z, z); g2.font = `${e.size || 88}px Toy`; const w = g2.measureText(e.text).width + 90; slab(0, 0, w, (e.size || 88) * 1.6, 36, e.color || CREAM, e.tilt ?? -3); g2.rotate((e.tilt ?? -3) * D); word(0, 4, e.text, e.size || 88, INK, 0); g2.restore(); }
+    if (e.kind === 'shout') { g2.save(); g2.translate((e.x ?? 540) + (noise(n) - .5) * 12, (e.y ?? 420) + (noise(n + 7) - .5) * 12); g2.rotate((e.tilt ?? -5) * D); g2.scale(z, z); let size = e.size || 170; g2.font = `${size}px Toy`; while (g2.measureText(e.text).width > 900) g2.font = `${--size}px Toy`; word(0, 0, e.text, size, e.color || MUSTARD, .24); g2.restore(); }
+    if (e.kind === 'confetti') { for (let j = 0; j < (e.n || 90); j++) { const x = noise(j + 1) * W + Math.sin(a * 3 + j) * 40, y = (noise(j + 200) * 1.3 - .35) * H + a * (380 + noise(j + 400) * 420); if (y > H) continue; g2.save(); g2.translate(x, y); g2.rotate(a * 5 + j); g2.scale(1, Math.cos(a * 8 + j)); g2.fillStyle = TOPS[j % 6]; g2.fillRect(-14, -9, 28, 18); g2.restore(); } }
+    if (e.kind === 'flash' && a < .16) { g2.fillStyle = `rgba(255,244,220,${.9 * (1 - a / .16)})`; g2.fillRect(0, 0, W, H); }
+    if (e.kind === 'rays' && a < (e.over ?? 99)) { g2.save(); g2.translate(e.x ?? 540, e.y ?? 800); g2.globalAlpha = .9; g2.strokeStyle = e.color || '#fff'; g2.lineCap = 'round'; for (let j = 0; j < 16; j++) { const an = j / 16 * 6.283 + .2, r0 = 420 + noise(j + Math.floor(n / 3) * 17) * 70; g2.lineWidth = 12 + noise(j) * 10; g2.beginPath(); g2.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); g2.lineTo(Math.cos(an) * (r0 + 110), Math.sin(an) * (r0 + 110)); g2.stroke(); } g2.restore(); }
+  }
+}
+// captions: an inked slab per phrase; the slab colour tells who speaks, words pop in place as they are said
+function caption(c, T) {
+  const size = 78; g2.save(); g2.font = `${size}px Toy`; const sp = g2.measureText(' ').width, lines = [[]]; let x = 0, max = 0;
+  for (const q of c.words) { const w = g2.measureText(q.w).width; if (x + w > 760 && lines[lines.length - 1].length) { lines.push([]); x = 0; } lines[lines.length - 1].push({ ...q, ww: w }); x += w + sp; max = Math.max(max, x - sp); }
+  const h = lines.length * size * 1.12 + 56, z = lerp(.85, 1, EASE.back(clamp((T - c.t0) / .14)));
+  g2.translate(540, 1420); g2.scale(z, z); slab(0, 0, max + 96, h, 44, c.tint || CREAM, -1.4); g2.rotate(-1.4 * D);
+  lines.forEach((l, i) => { let x0 = -(l.reduce((a, q) => a + q.ww + sp, -sp)) / 2; const y = (i - (lines.length - 1) / 2) * size * 1.12 + 4; for (const q of l) { const said = T - (c.t0 + (q.d || 0)) + 1 / FPS > 0; g2.globalAlpha = said ? 1 : .2; word(x0 + q.ww / 2, y, q.w, size, q.key ? c.key || CORAL : INK, q.key && said ? .13 : 0); g2.globalAlpha = 1; x0 += q.ww + sp; } });
+  g2.restore();
+}
+function drawFrame(n) {
+  const i = spans.findIndex(([a, b]) => n >= a && n < b), s = F.shots[i], t = (n - spans[i][0]) / FPS, T = n / FPS, name = s.set || 'yard';
+  if (!sets[name]) throw new Error('unknown set ' + name + '; known: ' + Object.keys(sets).join(' '));
+  for (const [k, g] of Object.entries(sets)) g.visible = k === name;
+  const night = !!s.night; hemi.intensity = night ? 1.5 : 1.9; hemi.color.set(night ? '#c3c6ff' : '#ffffff'); hemi.groundColor.set(night ? '#8a5f8f' : '#c9a6b8'); sun.intensity = night ? 1.1 : 1.7; sun.color.set(night ? '#c9d0ff' : '#fff2d8');
+  stageShot(s, t, T, n); shoot(s, t, n);
+  const sky = night ? ['#1d1b52', '#5b4a9e'] : SKY[name], gr = g2.createLinearGradient(0, 0, 0, H * .65); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); g2.fillStyle = gr; g2.fillRect(0, 0, W, H);
+  gl.render(scene, camera); g2.drawImage(gl.domElement, 0, 0); overlay(s, t, T, n);
+  const c = F.captions.find((c) => T >= c.t0 - 1e-4 && T < c.t1 - 1e-4); if (c && !s.nocap) caption(c, T);
+}
+window.TOTAL = TOTAL; window.SPANS = spans;
+window.grab = (n, q = .93, label = '') => { drawFrame(n); if (label) { g2.save(); g2.font = '64px Toy'; g2.textAlign = 'left'; g2.textBaseline = 'top'; g2.lineWidth = 14; g2.strokeStyle = INK; g2.strokeText(label, 24, 20); g2.fillStyle = '#fff'; g2.fillText(label, 24, 20); g2.restore(); } return out.toDataURL('image/jpeg', q); };
+window.READY = true;
+</script></body></html>

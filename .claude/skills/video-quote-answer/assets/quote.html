@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{width:540px;height:960px}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script src="base.js"></script>
+<script>
+'use strict';
+// Two pictures and one cut: a warm, clean card for what was said; a dim room for what happened.
+const rect = (g, x, y, w, h, r, c) => roundRect(g, x, y, w, h, r, c);
+
+function quote(g, sh, t) {
+  g.fillStyle = '#efe7d8'; g.fillRect(0, 0, W, H);
+  const k = lerp(1, 1.03, t / sh.dur);
+  g.save(); g.translate(540, 900); g.scale(k, k); g.translate(-540, -900);
+  g.fillStyle = '#d4573b'; g.font = '700 420px Body'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('\u201c', 540, 650);
+  text(g, `\u201c${sh.say}\u201d`, 540, 900, { size: 108, weight: 750, color: '#221d1a', maxw: 760 });
+  if (sh.who) text(g, sh.who, 540, 1330, { size: 52, weight: 500, color: '#6c625a' });
+  g.restore();
+}
+
+// Art: drawn from simple shapes, our own. A person asleep on a couch with shoes on, the TV still on.
+function couch(g, t) {
+  const glow = .18 + .03 * Math.sin(t * 7.3) + .02 * Math.sin(t * 17);
+  const light = g.createRadialGradient(930, 1180, 40, 760, 1220, 780);
+  light.addColorStop(0, `rgba(120,170,255,${glow + .12})`); light.addColorStop(1, 'rgba(120,170,255,0)');
+  g.fillStyle = light; g.fillRect(0, 600, W, 1000);
+  rect(g, 0, 1450, W, 470, 0, '#0b0c14');
+  rect(g, 90, 1060, 720, 210, 60, '#34324f'); rect(g, 60, 1200, 790, 190, 50, '#413e61'); rect(g, 40, 1120, 110, 270, 50, '#4a476e');
+  rect(g, 100, 1380, 30, 80, 8, '#1c1b2b'); rect(g, 780, 1380, 30, 80, 8, '#1c1b2b');
+  const breath = Math.sin(t * 1.9) * 5;
+  rect(g, 250, 1140 - breath, 320, 100 + breath, 46, '#d4573b');
+  rect(g, 530, 1165, 260, 70, 30, '#2b3c66');
+  rect(g, 770, 1135, 66, 105, 24, '#e8e2d2'); rect(g, 808, 1135, 28, 105, 12, '#c9402f');
+  g.beginPath(); g.arc(220, 1150, 62, 0, 7); g.fillStyle = '#e0ac86'; g.fill();
+  g.beginPath(); g.arc(214, 1128, 62, Math.PI * .75, Math.PI * 1.9); g.fillStyle = '#3a2a20'; g.fill();
+  g.strokeStyle = '#3a2a20'; g.lineWidth = 6; g.beginPath(); g.arc(238, 1150, 12, .15, Math.PI - .15); g.stroke();
+  rect(g, 915, 1030, 70, 330, 16, '#06070b'); rect(g, 900, 1040, 18, 310, 8, '#9cc0ff'); rect(g, 935, 1360, 30, 100, 6, '#06070b');
+  for (let i = 0; i < 3; i++) {
+    const p = ((t * .45 + i / 3) % 1);
+    text(g, 'z', 300 + p * 90 + i * 8, 1040 - p * 150, { size: 44 + p * 40, weight: 800, color: '#c8d4ff', alpha: Math.min(.85, Math.sin(Math.PI * p)), audit: false });
+  }
+}
+
+function clock(g, t) {
+  g.save(); g.translate(540, 1210);
+  g.beginPath(); g.arc(0, 0, 210, 0, 7); g.fillStyle = '#e8e2d2'; g.fill(); g.lineWidth = 22; g.strokeStyle = '#d4573b'; g.stroke();
+  g.strokeStyle = '#221d1a'; g.lineCap = 'round';
+  for (const [a, len, w] of [[3.2 / 12 * 2 * Math.PI, 105, 20], [(12 / 60 + Math.floor(t) / 3600) * 2 * Math.PI, 160, 12]]) {
+    g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a) * len, -Math.cos(a) * len); g.stroke();
+  }
+  g.restore();
+}
+
+function answer(g, sh, t) {
+  g.fillStyle = '#12131f'; g.fillRect(0, 0, W, H);
+  if (sh.art === 'couch') couch(g, t); else if (sh.art === 'clock') clock(g, t);
+  text(g, sh.say, 540, sh.art === 'none' ? 900 : 560, { size: 88, weight: 750, color: '#f4f1e8', maxw: 860, alpha: out((t - .05) * 8) });
+}
+
+boot((g, i, t, sh) => (sh.part === 'quote' ? quote : answer)(g, sh, t));
+</script></body></html>

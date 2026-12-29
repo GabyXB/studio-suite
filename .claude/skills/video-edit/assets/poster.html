@@ -1,0 +1,220 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Poster look for a filmed speaker. window.draw(frame) puts one frame on the page; it depends on the frame number only.
+     One camera moves the paper, the words behind the person, the person, and the words in front.
+     ?dir=<build folder>: film.js from "edit.py plan"; p/ s/ b/ and box.json from "edit.py prep". Nothing about a film is written here. -->
+<style>
+@font-face { font-family: Anton; src: url(Anton.ttf) }
+@font-face { font-family: Instrument; src: url(Instrument.ttf) }
+@font-face { font-family: Sans; src: url(Sans.ttf) }
+* { margin: 0 }
+body { width: 1080px; height: 1920px; overflow: hidden; position: relative }
+.cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0 }
+svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible }
+img { position: absolute; max-width: none }
+.a { font-family: Anton } .i { font-family: Instrument; font-style: italic } .s { font-family: Sans; font-weight: 700; letter-spacing: -.045em }
+.w { transform-box: fill-box; transform-origin: 50% 60% }
+#view, #flood { position: absolute; inset: 0 }
+</style>
+<body>
+<svg width="0" height="0"><filter id="whip" x="-30%" width="160%"><feGaussianBlur id="whipBlur" stdDeviation="0 0"/></filter>
+  <filter id="tint"><feFlood id="tintColor"/><feComposite in2="SourceAlpha" operator="in"/></filter></svg>
+<div id="view">
+  <div class="cam" id="back"><svg id="paper"></svg><img id="photo" style="left:0;top:0;width:1080px"><svg id="behind"></svg><svg><path id="farWave"/></svg></div>
+  <div class="cam" id="mid"><div id="ghosts"></div><img id="man"></div>
+  <div class="cam" id="front"><svg id="infront"></svg></div>
+  <div id="flood"><div class="cam" id="water"><svg><rect id="sea" x="-900" y="-900" width="2900" height="3800"/></svg><img id="shape"><svg id="inwater"></svg></div></div>
+  <svg id="crest"><path id="crestLine" fill="none" stroke-width="9"/></svg>
+</div>
+</body>
+<script>
+const dir = new URLSearchParams(location.search).get("dir"), $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, q) => a + (b - a) * q;
+const out3 = q => 1 - (1 - clamp(q)) ** 3, inout = q => { q = clamp(q); return q * q * (3 - 2 * q); }, in3 = q => clamp(q) ** 3, cut = () => 1, lin = q => clamp(q);
+const rnd = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+let F, L, P, ITEMS = [], CAM = [], MAN = [], LEVEL = [], HITS = [];
+const DRY = 2300, FULL = -260;
+
+// ---- words and shapes ----
+const measure = document.createElement("canvas").getContext("2d");
+const FACE = { s: "700 100px Sans", i: "italic 100px Instrument", a: "100px Anton" };
+const width = (text, size, f = "s") => { measure.font = FACE[f]; measure.letterSpacing = f === "s" ? "-4.5px" : "0px"; const w = measure.measureText(text).width * size / 100; measure.letterSpacing = "0px"; return w; };
+const say = (text, x, y, size, { f = "s", fill, anchor = "start" } = {}) => `<text class="${f}" x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${esc(text)}</text>`;
+const fit = (text, x, y, w, h, fill) => {
+  measure.font = "100px Anton"; const m = measure.measureText(text);
+  return `<g transform="translate(${x} ${y + h}) scale(${w / m.width} ${h / m.actualBoundingBoxAscent})"><text class="a" font-size="100" fill="${fill}">${esc(text)}</text></g>`;
+};
+// colours come from edit.json and go into SVG attributes: only a hex or a plain colour word passes
+const safe = (v, fallback) => /^(#[0-9a-f]{3,8}|[a-z]+)$/i.test(v) ? v : fallback;
+const color = (name, fallback) => safe(L[name] || name || fallback, fallback);
+
+function item(it, scene) {
+  const flooded = scene.world === "red", layer = it.layer || (flooded ? "water" : ["tag", "band"].includes(it.kind) ? "front" : "behind"), svg = $({ behind: "behind", front: "infront", water: "inwater" }[layer]);
+  const light = layer !== "behind" || scene.world === "ink", photo = scene.world === "footage" && layer === "behind";
+  const plain = color(it.fill, light ? L.cream : L.ink), strong = color(it.fill, layer === "water" ? L.paper : layer === "front" && !it.fill ? L.cream : L.accent);
+  const f = it.font || "s", { x = 540, y = 400, size = 90 } = it;
+  const add = (from, how, html, extra = {}) => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.setAttribute("class", "w"); g.innerHTML = html; svg.append(g);
+    ITEMS.push({ g, from, to: it.to + (flooded && it.to === scene.to && scene.to < F.total ? 14 : 0), how, layer, it, scene, ...extra });
+  };
+  const anchor = it.anchor || (it.x === undefined || it.center ? "middle" : "start");
+  const strip = (tx, w, s) => `<rect x="${tx - s * .16}" y="${y - s * .86}" width="${w + s * .32}" height="${s * 1.16}" fill="${L.paper}"/>`;
+  if (it.kind === "line") {                                              // words arrive one by one and stay, laid out as one sentence
+    const words = it.words || [[it.f, it.text]], gap = s => s * (it.strip || photo ? .34 : .2), all = s => words.reduce((a, [, t]) => a + width(t, s, f), 0) + gap(s) * (words.length - 1);
+    const s = Math.min(size, size * 910 / all(size)); let at = anchor === "middle" ? x - all(s) / 2 : x;
+    for (const [from, t] of words) { const w = width(t, s, f); add(from, "rise", (it.strip || photo ? strip(at, w, s) : "") + say(t, at, y, s, { f, fill: photo && !it.fill ? L.ink : plain }), { name: t }); at += w + gap(s); }
+  }
+  if (it.kind === "text" && it.text) { const s = Math.min(size, size * 910 / width(it.text, size, f)); add(it.f, it.how || "rise", (it.strip ? strip(x - width(it.text, s, f) / 2, width(it.text, s, f), s) : "") + say(it.text, x, y, s, { f, fill: plain, anchor }), { name: it.text }); }
+  if (it.kind === "big") add(it.f, it.how || "slam", f === "i" ? say(it.text, x, y, size, { f, fill: strong, anchor }) : fit(it.upper === false ? it.text : it.text.toUpperCase(), it.x ?? 70, y, it.w || 940, it.h || 300, strong), { name: it.text, big: true });
+  if (it.kind === "count") {
+    const n = it.value, text = v => (it.prefix || "") + Math.round(v).toLocaleString("en-US").replaceAll(",", it.sep ?? ",") + (it.suffix || "");
+    add(it.f, "slam", fit(text(n), it.x ?? 70, y, it.w || 940, it.h || 280, strong), { name: text(n), big: true, tick: (g, a) => { g.querySelector("text").textContent = text(n * out3((a + 1) / 30 / (it.secs || .8))); } });
+  }
+  if (it.kind === "tally") for (let i = 0; i < it.count; i++) {
+    const k = i % 5, gx = (it.x ?? 92) + Math.floor(i / 5) * 156;
+    add(it.f + Math.round(i * .72), "stroke", `<path pathLength="1" fill="none" stroke="${strong}" stroke-width="9" stroke-linecap="round" d="${k < 4 ? `M${gx + k * 25} ${y}l${(rnd(i) * 6 - 3).toFixed(1)} 88` : `M${gx - 16} ${y + 72}l110 -52`}"/>`);
+  }
+  if (it.kind === "bubble") {
+    const b = `M170 ${y}h740a60 60 0 0 1 60 60v170a60 60 0 0 1-60 60H610l-70 62-20-62H170a60 60 0 0 1-60-60V${y + 60}a60 60 0 0 1 60-60z`, id = "grow" + ITEMS.length;
+    add(it.f, "bubble", `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><path pathLength="1" d="${b}" fill="none" stroke="#fff" stroke-width="16"/></mask><path d="${b}" fill="none" stroke="${plain}" stroke-width="7" stroke-dasharray="26 20" stroke-linecap="round" mask="url(#${id})"/>`);
+  }
+  if (it.kind === "band") {                                              // a strip of colour with a word on it, thrown across the picture
+    const h = it.h || 300, rot = it.rot ?? -5, w = it.small || it.italic ? 578 : 900;
+    add(it.f, "band", `<g transform="rotate(${rot} 540 ${y + h / 2})"><rect x="-600" y="${y}" width="2300" height="${h}" fill="${color(it.back, L.accent)}"/>${fit(it.text.toUpperCase(), it.small || it.italic ? 94 : 90, y + 40, w, h - 80, L.cream)}${it.small ? say(it.small, 712, y + 100, 74, { fill: L.cream }) : ""}${it.italic ? say(it.italic, 694, y + h - 50, Math.min(124, 12400 * 3.1 / width(it.italic, 124, "i")), { f: "i", fill: L.cream }) : ""}</g>`, { name: it.text });
+  }
+  if (it.kind === "cloud") it.list.forEach(([t, cx, cy, s, o = 1], i) => add(it.f + i * 3, "rise", `<g opacity="${o}">${say(t, cx, cy, s, { f: "i", fill: plain, anchor: cx > 540 ? "end" : "start" })}</g>`, { loose: true }));
+  if (it.kind === "tag") add(it.f, "rise", `<rect x="${x === 540 ? 84 : x}" y="${y - 88}" width="9" height="150" fill="${L.accent}"/>${say(it.name, (x === 540 ? 84 : x) + 34, y, 104, { f: "i", fill: L.cream })}${say(it.role || "", (x === 540 ? 84 : x) + 36, y + 56, 40, { fill: L.cream })}`, { name: it.name });
+  if (it.kind === "svg") add(it.f, it.how || "slam", it.svg.replaceAll("$accent", L.accent).replaceAll("$ink", L.ink).replaceAll("$cream", L.cream).replaceAll("$paper", L.paper));
+  if (it.kind === "houses") {                                            // many small things that stand for a big number
+    const { cols = 20, rows = 20 } = it, w = 960 / cols; let i = 0;
+    for (let r = 0; r < rows; r++) { let d = ""; for (let c = 0; c < cols; c++, i++) { const hx = 60 + c * w + w * .14, hy = y + r * w * 1.06, s = w * .72; d += `M${hx.toFixed(1)} ${(hy + s * .5).toFixed(1)}l${(s / 2).toFixed(1)} ${(-s * .5).toFixed(1)}l${(s / 2).toFixed(1)} ${(s * .5).toFixed(1)}v${(s * .55).toFixed(1)}h${(-s).toFixed(1)}z`; }
+      add(it.f + Math.round(r * (it.secs || .9) * 30 / rows), "rise", `<path d="${d}" fill="${r % 5 === 2 ? strong : plain}"/>`, { loose: true }); }
+  }
+  if (it.kind === "stairs") for (let i = 0, n = it.count || 5; i < n; i++) { const w = 1080 / n, h = (it.h || 900) * (i + 1) / n; add(it.f + i * 4, "grow", `<rect x="${i * w - 2}" y="${1920 - h}" width="${w + 4}" height="${h + 60}" fill="${i === n - 1 ? strong : i % 2 ? "#d9ccb2" : "#cbbd9f"}"/>`, { loose: true }); }
+  if (it.kind === "crowd") for (let i = 0, n = it.count || 5; i < n; i++) {                 // flat copies of the speaker's shape; the last one is in colour
+    const [bx0, by0, bx1, by1] = P.box, s = P.unit * (it.scale || .5), last = i === n - 1, slot = last ? 540 : 540 + (i % 2 ? 1 : -1) * (150 + Math.floor(i / 2) * 210), z = last ? s * 1.35 : s;
+    add(it.f + i * (it.step || 3), "climb", `<image href="${file("s", it.shape_frame ?? F.shape)}" x="${slot - (P.head - bx0) * z}" y="${1920 - (by1 - by0) * z}" width="${(bx1 - bx0) * z}" height="${(by1 - by0) * z}" ${last ? 'filter="url(#tint)"' : `opacity="${[.85, .85, .5, .5, .3, .3][i] ?? .25}"`}/>`, { loose: true });
+  }
+  if (it.kind === "ghosts") GHOSTS.push({ f: it.f, to: it.to });
+}
+const GHOSTS = [];
+
+// ---- camera, person and water, from the scene list; every punch belongs to a word that lands ----
+function moves() {
+  const S = F.scenes, end = F.total;
+  S.forEach((s, n) => {
+    const f = s.f, last = s.to - 1, next = S[n + 1], how = n ? s.enter || "cut" : "open", leave = next && next.enter === "whip";
+    const lands = [...new Set(s.items.filter(i => ["big", "count", "band"].includes(i.kind) && i.punch !== false).map(i => i.f))].sort((a, b) => a - b).filter((h, i, a) => (h - f > 4 || h === f) && last - h > 4 && (!i || h - a[i - 1] > 8));
+    HITS.push(...lands);
+    if (s.cam) { for (const [t, x, y, z] of s.cam) CAM.push([f + Math.round(t * 30), x, y, z, t ? out3 : cut]); } else {
+      let t = f, z = 1;
+      if (how === "open") { CAM.push([f, 540, 900, 1.24, cut], [f + 6, 540, 950, 1.03, out3]); t = f + 6; z = 1.03; }
+      if (how === "cut") { CAM.push([f, 540, 890, 1.15, cut], [f + 6, 540, 950, 1.02, out3]); t = f + 6; z = 1.02; }
+      if (how === "whip") { CAM.push([f, -420, 950, 1.04, cut], [f + 5, 540, 950, 1.03, out3]); t = f + 5; z = 1.03; }
+      if (how === "rise" || how === "fall") { CAM.push([f + 8, 540, 960, 1, inout]); t = f + 8; z = 1; }
+      for (const h of lands) {
+        const it = s.items.find(i => i.f === h && ["big", "count", "band"].includes(i.kind)), low = (it.y ?? 400) > 1000;
+        if (h - 1 > t) CAM.push([h - 1, 540, 948, z + Math.min(.07, (h - t) * .002), lin]);
+        if (h > t - 6) { CAM.push([h, 540, low ? 1010 : 850, 1.16, cut], [h + 5, 540, 950, 1.03, out3]); t = h + 5; z = 1.03; }
+      }
+      const stop = leave ? last - 4 : last; if (stop > t) CAM.push([stop, 540, 946, z + Math.min(.07, (stop - t) * .002), lin]);
+      if (leave) CAM.push([last, 1500, 950, z + .03, in3]);
+    }
+    if (s.man) {
+      const smooth = n && (how === "rise" || how === "fall" || how === "slide") && S[n - 1].man, [z, x] = s.man;
+      if (!smooth) MAN.push([f, z, x, cut]); else MAN.push([f - 2, ...MAN.at(-1).slice(1, 3), lin], [f + 10, z, x, inout]);
+      for (const [t, zz, xx] of s.man_moves || []) MAN.push([t, zz, xx, inout]);
+      MAN.push([last, ...MAN.at(-1).slice(1, 3), lin]);
+    }
+    if (s.water) s.water.forEach(([t, y], i) => LEVEL.push([t, y, i ? inout : cut]));
+    if (s.world === "red") { if (how === "rise") LEVEL.push([f - 13, LEVEL.length && LEVEL.at(-1)[1] < DRY ? LEVEL.at(-1)[1] : DRY, lin], [f, FULL, inout]); else LEVEL.push([f, FULL, cut]); LEVEL.push([last, FULL, lin]); if (next && next.world !== "red") LEVEL.push(...(next.enter === "fall" ? [[last + 14, DRY, inout]] : [[last + 1, DRY, cut]])); }
+    else if (s.water && next && next.world !== "red" && !next.water) LEVEL.push([last, LEVEL.at(-1)[1], lin], [last + 1, DRY, cut]);
+  });
+  for (const list of [CAM, MAN, LEVEL]) { const keep = []; for (const k of list) if (!keep.length || k[0] > keep.at(-1)[0]) keep.push(k); list.length = 0; list.push(...keep); }
+  if (!LEVEL.length) LEVEL.push([0, DRY, cut]); if (!MAN.length) MAN.push([0, 1.4, 540, cut]);
+  if (LEVEL[0][0] > 0) LEVEL.unshift([0, DRY, cut]);
+}
+const track = (keys, f) => {
+  if (f <= keys[0][0]) return keys[0].slice(1, -1);
+  for (let i = 1; i < keys.length; i++) if (f <= keys[i][0]) {
+    const a = keys[i - 1], b = keys[i], q = b.at(-1) === cut ? +(f >= b[0]) : b.at(-1)((f - a[0]) / (b[0] - a[0])); return a.slice(1, -1).map((v, k) => mix(v, b[k + 1], q));
+  }
+  return keys.at(-1).slice(1, -1);
+};
+const wave = (y, f, size, shift) => { let d = "M-40 2300"; for (let x = -40; x <= 1120; x += 20) d += `L${x} ${(y + size * Math.sin(x / 150 + f / 9 + shift) + size * .5 * Math.sin(x / 61 - f / 7 + shift * 2)).toFixed(1)}`; return d; };
+const place = (img, z, x, up = 0) => { const [x0, y0, x1, y1] = P.box, s = z * P.unit; img.style.left = `${x + (x0 - P.head) * s}px`; img.style.top = `${1920 - (y1 - y0) * s - up}px`; img.style.width = `${(x1 - x0) * s}px`; };
+const load = async (img, src) => { if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; await img.decode(); } };
+const file = (kind, f, ext = "webp") => `${dir}/${kind}/${String(f).padStart(5, "0")}.${ext}`;
+const sceneAt = f => F.scenes.findLast(s => s.f <= f);
+
+window.draw = async f => {
+  const scene = sceneAt(f), [cx, cy, z] = track(CAM, f), before = track(CAM, Math.max(0, f - 1)), [s, x] = track(MAN, f), [level] = track(LEVEL, f), jobs = [];
+  const hit = HITS.map(h => f - h).find(a => a >= 0 && a < 4), jolt = hit === undefined ? 0 : (4 - hit) * 3.4, jx = jolt * (rnd(f) - .5) * 2, jy = jolt * (rnd(f + 700) - .5) * 2;
+  const cam = depth => { const zz = 1 + (z - 1) * depth; return `translate(${540 + jx}px,${960 + jy}px) scale(${zz}) translate(${-(540 + (cx - 540) * (depth < 1 ? .92 : 1))}px,${-Math.min(960 + (cy - 960) * depth, 1920 - 960 / zz)}px)`; };
+  $("back").style.transform = cam(.78); for (const id of ["mid", "front", "water"]) $(id).style.transform = cam(1);
+  const speed = Math.abs(cx - before[0]), jump = speed > 1200 ? 40 : speed / 9;                     // a whip smears sideways
+  $("whipBlur").setAttribute("stdDeviation", `${Math.min(48, jump).toFixed(1)} 0`); $("view").style.filter = jump > 1.5 ? "url(#whip)" : "";
+  document.body.style.background = scene.world === "ink" ? L.ink : L.paper; $("paper").style.opacity = scene.world === "ink" ? .25 : 1;
+  const photo = scene.footage; $("photo").style.display = photo ? "" : "none"; if (photo) jobs.push(load($("photo"), file("b", f, "jpg")));
+
+  const wet = level < 2200, dry = level > -200 && !!scene.man && scene.world !== "red", man = $("man"), shape = $("shape");
+  man.style.display = dry ? "" : "none"; shape.style.display = wet && scene.man ? "" : "none"; $("flood").style.display = $("crest").style.display = $("farWave").style.display = wet ? "" : "none";
+  if (scene.man) { place(man, s, x); place(shape, s, x); if (dry) jobs.push(load(man, file("p", f))); if (wet) jobs.push(load(shape, file("s", f))); }
+  if (wet) { const d = wave(level, f, 26, 0); $("flood").style.clipPath = `path("${d}L1120 2300Z")`; $("crestLine").setAttribute("d", d.replace("M-40 2300L", "M")); $("farWave").setAttribute("d", wave(level - 70, -f, 34, 2) + "L1120 2300Z"); }
+  const gh = GHOSTS.find(g => f >= g.f && f < g.to);
+  for (const g of $("ghosts").children) {                               // copies of him stepping out from behind him
+    const i = +g.dataset.i, q = gh ? out3((f - gh.f - i) / 9) * (1 - in3((f - gh.to + 5) / 6)) : 0; g.style.display = q > 0 ? "" : "none"; if (q <= 0) continue;
+    g.style.opacity = [.5, .34, .22, .13][i - 1]; place(g, s * (1 - i * .03), x + (i % 2 ? 1 : -1) * (80 + i * 62) * q, i * 14); jobs.push(load(g, file("s", gh.f + 4)));
+  }
+  for (const e of ITEMS) {
+    const { g, from, to, how } = e, a = f - from, on = a >= 0 && f < to; g.style.display = on ? "" : "none"; if (!on) continue;
+    if (e.tick) e.tick(g, a);
+    if (how === "rise") { const q = out3((a + 1) / 5); g.style.transform = `translateY(${(1 - q) * 46}px)`; g.style.opacity = clamp((a + 1) / 3); g.style.filter = q < .97 ? `blur(${((1 - q) * 12).toFixed(1)}px)` : ""; }
+    if (how === "slam") { const q = out3((a + 1) / 5); g.style.transform = `scale(${mix(1.42, 1, q)})`; g.style.opacity = clamp((a + 1) / 2); g.style.filter = q < .97 ? `blur(${((1 - q) * 16).toFixed(1)}px)` : ""; }
+    if (how === "band") g.style.transform = `translate(${(1 - out3((a + 1) / 6)) * -1500}px,${(1 - out3((a + 1) / 6)) * 130}px)`;
+    if (how === "stroke") { const p = g.firstChild; p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1 - clamp((a + 1) / 3); }
+    if (how === "bubble") { const p = g.querySelector("mask path"); p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1 - inout((a + 1) / 14); }
+    if (how === "climb" || how === "grow") g.style.transform = `translateY(${(1 - out3((a + 1) / 8)) * 900}px)`;
+  }
+  await Promise.all(jobs);
+};
+
+// ---- what a viewer could not read: outside the safe box, on the face, or hidden behind the person ----
+const eye = document.createElement("canvas"); eye.width = 270; eye.height = 480; const look = eye.getContext("2d", { willReadFrequently: true });
+window.inspect = f => {
+  const scene = sceneAt(f), [z, x] = track(MAN, f), [level] = track(LEVEL, f), bad = [], [sx0, sy0, sx1, sy1] = F.safe, wet = level < 2200;
+  const seen = scene.man && (scene.world !== "red"), man = $("man").getBoundingClientRect(), k = z * P.unit * track(CAM, f)[2];
+  if (seen) { look.clearRect(0, 0, 270, 480); look.drawImage($("man"), man.x / 4, man.y / 4, man.width / 4, man.height / 4); }
+  const px = seen && look.getImageData(0, 0, 270, 480).data, fx = man.x + (P.head - P.box[0]) * k, top = man.y + (P.top - P.box[1]) * k, neck = man.y + (P.neck - P.box[1]) * k;
+  const face = [fx - 95 * z, top + (neck - top) * .25, fx + 95 * z, neck - (neck - top) * .08];
+  for (const e of ITEMS) {
+    if (!e.name || e.loose || f - e.from < 7 || f >= e.scene.to || f >= e.to) continue;
+    for (const t of e.g.querySelectorAll("text")) {
+      const r = t.getBoundingClientRect(), pad = r.height * (e.big ? .22 : .2), y0 = r.y + pad, y1 = r.bottom - pad, name = `„${t.textContent}”`; if (!r.width) continue;
+      if (r.x < sx0 - 34 || r.right > sx1 + 34 || y0 < sy0 - 40 || (y1 > sy1 && +t.getAttribute("font-size") > 30)) bad.push(`${name} iese din zona sigură (${[r.x, y0, r.right, y1].map(Math.round)})`);
+      if (e.layer === "front" && seen && r.x < face[2] && r.right > face[0] && y0 < face[3] && y1 > face[1]) bad.push(`${name} stă pe față`);
+      if (e.layer === "behind" && seen) {
+        let n = 0, hid = 0; for (let v = Math.max(0, y0); v < Math.min(1919, y1); v += 8) for (let u = Math.max(0, r.x); u < Math.min(1079, r.right); u += 8) { n++; if (px[((v / 4 | 0) * 270 + (u / 4 | 0)) * 4 + 3] > 128 || (wet && v > level)) hid++; }
+        if (n && hid / n > .3 && !e.it.may_hide) bad.push(`${name} e acoperit ${Math.round(hid / n * 100)}%`);
+      }
+      if (e.layer === "front" && wet && (y0 + y1) / 2 > level + 20) bad.push(`${name} e sub apă`);
+    }
+  }
+  return bad;
+};
+
+const tag = document.createElement("script"); tag.src = dir + "/film.js"; tag.onerror = () => console.error("film.js is missing: run plan"); document.head.append(tag);
+tag.onload = () => Promise.all(Object.values(FACE).map(f => document.fonts.load(f))).then(() => {
+  F = window.FILM; L = F.look;
+  for (const [k, v] of Object.entries({ paper: "#efe5d2", ink: "#1d1a17", accent: "#c8202f", cream: "#fffdf6" })) L[k] = safe(L[k], v);
+  P = F.person || { box: [0, 0, 1080, 1080], head: 540, unit: 1, top: 0, neck: 400 };
+  F.shape = (F.scenes.find(s => s.man) || { f: 0 }).f + 4;
+  $("sea").setAttribute("fill", L.accent); $("farWave").setAttribute("fill", L.accent); $("farWave").setAttribute("fill-opacity", .62); $("crestLine").setAttribute("stroke", L.cream); $("tintColor").setAttribute("flood-color", L.accent);
+  let dots = ""; for (let i = 0; i < 1500; i++) dots += `<circle cx="${(rnd(i) * 2200 - 560).toFixed(0)}" cy="${(rnd(i + 5000) * 2700 - 400).toFixed(0)}" r="${(.8 + rnd(i + 9000) * 1.7).toFixed(1)}" fill="#7c6a4c" opacity="${(.12 + rnd(i + 300) * .2).toFixed(2)}"/>`;
+  $("paper").innerHTML = dots;
+  for (let i = 4; i > 0; i--) $("ghosts").insertAdjacentHTML("beforeend", `<img data-i="${i}">`);
+  for (const s of F.scenes) for (const it of s.items) item(it, s);
+  moves(); window.READY = true;
+});
+</script>

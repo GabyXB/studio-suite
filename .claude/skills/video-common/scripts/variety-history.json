@@ -1,0 +1,116 @@
+{
+ "films": [
+  {
+   "slug": "Wrong Leg",
+   "note": "dog fakes a limp for food",
+   "end": "limps on the wrong leg"
+  },
+  {
+   "slug": "Nap Trap",
+   "note": "cat fakes sleep on a lap",
+   "end": "human fakes sleep too"
+  },
+  {
+   "slug": "Snail Rocket, Motor-Goat",
+   "note": "animal eats X, becomes a machine",
+   "end": "drives off"
+  },
+  {
+   "slug": "Homegrown",
+   "note": "bought tomato presented as home-grown",
+   "end": "the believer lied too"
+  },
+  {
+   "slug": "Last Bun",
+   "note": "buying the last bun as a mission",
+   "end": "sold out"
+  },
+  {
+   "slug": "Full Stop",
+   "note": "the full stop in a text message",
+   "end": "mother's message"
+  },
+  {
+   "slug": "Let Go",
+   "note": "teaching a child to ride a bike",
+   "end": "the child rides away"
+  },
+  {
+   "slug": "Number Nineteen",
+   "note": "secretly replacing a dead plant",
+   "end": "she knew all along"
+  },
+  {
+   "slug": "The Lemon Line",
+   "note": "neighbours, angry notes",
+   "end": "one more lemon falls"
+  },
+  {
+   "slug": "proba-01",
+   "note": "The Present: cats prefer the box to the expensive bed",
+   "end": "the castle is called wrapping too"
+  },
+  {
+   "slug": "not-waiting-up",
+   "note": "texting a parent not to wait up on the last bus",
+   "end": "the only lit window goes dark when she arrives and the parent texts that they are asleep"
+  },
+  {
+   "slug": "lift-button",
+   "note": "why we press a lift button that is already lit",
+   "end": "the press is for you, not for the lift"
+  },
+  {
+   "slug": "night-feeding",
+   "note": "stray cats fed every evening; the rockery is Grandad's tortoise",
+   "end": "nobody ever fed him, please do not tell him what I said"
+  },
+  {
+   "habit": "dog-walk-word",
+   "slug": "one-wall",
+   "note": "spelling the word walk so the dog will not catch on",
+   "end": "the dog runs to the door and Dad asks: For a what?"
+  },
+  {
+   "habit": "school-costume",
+   "slug": "said-and-done",
+   "note": "a child announces costume day for tomorrow and the family believes it",
+   "end": "it was a week early and he sat his maths test as a lobster"
+  },
+  {
+   "slug": "last-message",
+   "note": "someone does all your laundry extra hot, wool sweater included, and waits for thanks",
+   "end": "asks if you know any babies, because the sweater is baby size now"
+  },
+  {
+   "habit": "recycling-copy",
+   "character": "ch-the-calm-professional-explains",
+   "slug": "one-more-text",
+   "note": "asking the neighbour if it is recycling week, because you only guessed",
+   "end": "the neighbour who never gets it wrong copies your bin, like the whole street"
+  },
+  {
+   "slug": "italy-in-poland",
+   "note": "does Poland, which looks smaller, fit inside Italy",
+   "end": "no, it is 103.8% of Italy, 11,356 square km too big"
+  }
+ ],
+ "rejected": [
+  {
+   "note": "dog who misses the postman"
+  },
+  {
+   "note": "husband and wife both at the pastry shop"
+  },
+  {
+   "note": "the long goodbye at grandma's"
+  },
+  {
+   "note": "\"I'm on my way\" from bed"
+  },
+  {
+   "note": "dog who misses the postman; couple both at the pastry shop; long goodbye at grandma's; 'on my way' said from bed (no sense, not from real life)",
+   "date": "2026-12-23"
+  }
+ ]
+}

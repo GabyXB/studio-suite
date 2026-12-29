@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{width:540px;height:960px}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script src="base.js"></script>
+<script>
+'use strict';
+// One diagram per sentence, drawn from the shot's data. The middle of the diagram area is (510, 890).
+const INK = '#eae6dc', DIM = '#98a0ae', HOT = '#ff8a3d', COOL = '#5fb3ff', PANEL = '#1b2130';
+const label = (g, s, x, y, o = {}) => text(g, s, x, y, { color: INK, size: 48, weight: 600, maxw: 800, ...o });
+const line = (g, x0, y0, x1, y1, c = DIM, w = 6) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+
+const KIND = {
+  question(g, d, t) {
+    label(g, d.text, 510, 800, { size: 104, weight: 800, maxw: 860 });
+    label(g, '?', 510, 1130, { size: 300, font: 'Display', weight: 400, color: HOT, alpha: out(t * 2) });
+  },
+  number(g, d, t) {
+    const n = d.count ? Math.round(d.count * ease(t / 1.4)).toLocaleString('en-US') + (d.after || '') : d.value;
+    label(g, n, 510, 830, { size: n.length > 8 ? 130 : 210, font: 'Display', weight: 400, color: HOT, maxw: 860 });
+    label(g, d.label, 510, 1080, { size: 58, color: DIM });
+  },
+  bars(g, d, t) {
+    const top = Math.max(...d.bars.map((b) => b.value)), w = Math.min(240, 700 / d.bars.length - 40);
+    label(g, d.title, 510, 560, { size: 52, color: DIM });
+    d.bars.forEach((b, i) => {
+      const x = 510 + (i - (d.bars.length - 1) / 2) * (w + 80), h = 480 * b.value / top * out((t - i * .3) / 1.1);
+      roundRect(g, x - w / 2, 1180 - h, w, Math.max(4, h), 14, b.hot ? HOT : COOL);
+      label(g, b.shown, x, 1130 - h, { size: 56, weight: 800 });
+      label(g, b.label, x, 1235, { size: 46, color: DIM, maxw: w + 70 });
+    });
+  },
+  timeline(g, d, t) {
+    const n = d.events.length, y0 = 580, step = Math.min(200, 620 / Math.max(1, n - 1));
+    line(g, 190, y0, 190, y0 + step * (n - 1) * out(t / 1.2));
+    d.events.forEach((e, i) => {
+      const y = y0 + i * step, a = out((t - i * .35) * 2.5);
+      g.save(); g.globalAlpha = a; g.beginPath(); g.arc(190, y, e.hot ? 26 : 18, 0, 7); g.fillStyle = e.hot ? HOT : COOL; g.fill(); g.restore();
+      label(g, e.when, 250, y - 32, { size: 44, weight: 800, align: 'left', color: e.hot ? HOT : COOL, alpha: a });
+      label(g, e.what, 250, y + 28, { size: 44, align: 'left', alpha: a, maxw: 660 });
+    });
+  },
+  chain(g, d, t) {
+    const n = d.nodes.length, step = Math.min(190, 640 / Math.max(1, n - 1)), y0 = 890 - step * (n - 1) / 2;
+    d.nodes.forEach((s, i) => {
+      const y = y0 + i * step, a = out((t - i * .5) * 2.5);
+      g.save(); g.globalAlpha = a;
+      roundRect(g, 170, y - 55, 680, 110, 28, PANEL);
+      if (i) { line(g, 510, y - step + 62, 510, y - 70, HOT, 8); line(g, 490, y - 88, 510, y - 68, HOT, 8); line(g, 530, y - 88, 510, y - 68, HOT, 8); }
+      g.restore();
+      label(g, s, 510, y, { size: 46, alpha: a, maxw: 640 });
+    });
+  },
+  list(g, d, t) {
+    if (d.title) label(g, d.title, 510, 560, { size: 52, color: DIM });
+    const step = 140, y0 = 900 - step * (d.items.length - 1) / 2;
+    d.items.forEach((s, i) => {
+      const a = out((t - i * .4) * 2.5), y = y0 + i * step;
+      g.save(); g.globalAlpha = a; roundRect(g, 120, y - 58, 780, 116, 24, PANEL); g.beginPath(); g.arc(180, y, 16, 0, 7); g.fillStyle = HOT; g.fill(); g.restore();
+      label(g, s, 225, y, { size: 46, align: 'left', alpha: a, maxw: 650 });
+    });
+  },
+  // A globe with a veil of particles high above it: seeded, so it is the same every time.
+  globe(g, d, t) {
+    const cx = 510, cy = 890, r = 250, R = rng(d.seed || 3), veil = d.veil ?? 1;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#23517a'; g.fill();
+    g.save(); g.clip(); g.fillStyle = '#4e8a5a';
+    for (let i = 0; i < 14; i++) { g.beginPath(); g.ellipse(cx - r + ((R() * 2 * r + t * 14) % (2 * r)), cy - r + R() * 2 * r, 30 + R() * 80, 20 + R() * 40, R() * 3, 0, 7); g.fill(); }
+    g.restore();
+    for (let i = 0; i < 260 * veil; i++) {
+      const a = R() * Math.PI * 2 + t * .12, rr = r + 40 + R() * 50;
+      g.beginPath(); g.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 3 + R() * 5, 0, 7); g.fillStyle = `rgba(220,214,190,${(.35 + R() * .5) * out(t)})`; g.fill();
+    }
+    if (d.sun) for (let i = 0; i < 4; i++) {  // sunlight coming in, part of it sent back
+      const y = cy - 190 + i * 125, p = (t * .7 + i * .25) % 1;
+      line(g, 60 + p * 60, y, 130 + p * 60, y, '#ffd23f', 10);
+    }
+    label(g, d.label, 510, 1270, { size: 50, color: DIM });
+  },
+  verdict(g, d, t) {
+    label(g, d.word, 510, 760, { size: 170, font: 'Display', weight: 400, color: HOT, maxw: 860 });
+    label(g, d.note, 510, 1060, { size: 58, maxw: 800, alpha: out((t - .6) * 2) });
+  },
+};
+
+boot((g, i, t, sh) => {
+  g.fillStyle = '#0e121b'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff08';
+  for (let y = 40; y < H; y += 80) for (let x = 40; x < W; x += 80) g.fillRect(x, y, 4, 4);
+  const d = sh.diagram;
+  if (d.kind !== 'question') label(g, F.title, 540, 300, { size: 46, weight: 800, color: DIM, maxw: 860 });
+  KIND[d.kind](g, d, t);
+  if (sh.source) label(g, `${F.lang === 'ro' ? 'Sursa' : 'Source'}: ${F.sources[sh.source].short}`, 510, 1340, { size: 40, weight: 500, color: DIM, maxw: 840 });
+  const say = plain(sh.text);
+  g.font = '700 48px Body';
+  const rows = wrap(g, say, 790).length;
+  text(g, say, 505, 1450, { size: 48, maxw: 790, color: '#fff', leading: rows > 2 ? 1.12 : 1.22 });
+  g.fillStyle = HOT; g.fillRect(0, 0, W * (sh.start + t) / (SHOTS.at(-1).start + SHOTS.at(-1).dur), 10);
+});
+</script></body></html>

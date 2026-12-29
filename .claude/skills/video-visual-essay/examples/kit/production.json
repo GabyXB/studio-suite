@@ -1,0 +1,677 @@
+{
+ "title": "kit sheet",
+ "cast": {},
+ "shots": [
+  {
+   "id": "chair-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "chair"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.87,
+      1.248,
+      2.822
+     ],
+     "look": [
+      0,
+      0.5,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0136
+    }
+   ]
+  },
+  {
+   "id": "figure-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "figure",
+     "style": "solid",
+     "pose": "sitting"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      2.31,
+      1.574,
+      3.486
+     ],
+     "look": [
+      0,
+      0.65,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0168
+    }
+   ]
+  },
+  {
+   "id": "orb-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "orb"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.825,
+      0.49,
+      1.245
+     ],
+     "look": [
+      0,
+      0.16,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.006
+    }
+   ]
+  },
+  {
+   "id": "dial-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "dial",
+     "accent": true,
+     "state": {
+      "turn": 60
+     }
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.65,
+      1.75,
+      2.49
+     ],
+     "look": [
+      0,
+      0.1,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.012
+    }
+   ]
+  },
+  {
+   "id": "door-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "door",
+     "state": {
+      "open": 35
+     }
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      3.96,
+      2.634,
+      5.976
+     ],
+     "look": [
+      0,
+      1.05,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0288
+    }
+   ]
+  },
+  {
+   "id": "stairs-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "stairs"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      2.53,
+      1.462,
+      3.818
+     ],
+     "look": [
+      0,
+      0.45,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0144
+    }
+   ]
+  },
+  {
+   "id": "blocks-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "blocks",
+     "accent": 4
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.76,
+      1.154,
+      2.656
+     ],
+     "look": [
+      0,
+      0.45,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0128
+    }
+   ]
+  },
+  {
+   "id": "frame-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "frame"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.815,
+      1.206,
+      2.739
+     ],
+     "look": [
+      0,
+      0.48,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0132
+    }
+   ]
+  },
+  {
+   "id": "cup-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "cup"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.413,
+      0.235,
+      0.622
+     ],
+     "look": [
+      0,
+      0.07,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.003
+    }
+   ]
+  },
+  {
+   "id": "cairn-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "cairn",
+     "accent": 5
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.65,
+      1.08,
+      2.49
+     ],
+     "look": [
+      0,
+      0.42,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0064
+    }
+   ]
+  },
+  {
+   "id": "key-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "key"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.99,
+      0.656,
+      1.494
+     ],
+     "look": [
+      0,
+      0.26,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0072
+    }
+   ]
+  },
+  {
+   "id": "lamp-dark",
+   "look": "dark",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "lamp"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.155,
+      0.732,
+      1.743
+     ],
+     "look": [
+      0,
+      0.27,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0084
+    }
+   ]
+  },
+  {
+   "id": "chair-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "chair"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.87,
+      1.248,
+      2.822
+     ],
+     "look": [
+      0,
+      0.5,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0136
+    }
+   ]
+  },
+  {
+   "id": "figure-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "figure",
+     "style": "solid",
+     "pose": "sitting"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      2.31,
+      1.574,
+      3.486
+     ],
+     "look": [
+      0,
+      0.65,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0168
+    }
+   ]
+  },
+  {
+   "id": "orb-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "orb"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.825,
+      0.49,
+      1.245
+     ],
+     "look": [
+      0,
+      0.16,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.006
+    }
+   ]
+  },
+  {
+   "id": "dial-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "dial",
+     "accent": true,
+     "state": {
+      "turn": 60
+     },
+     "material": "lacquer"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.65,
+      1.75,
+      2.49
+     ],
+     "look": [
+      0,
+      0.1,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.012
+    }
+   ]
+  },
+  {
+   "id": "door-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "door",
+     "state": {
+      "open": 35
+     }
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      3.96,
+      2.634,
+      5.976
+     ],
+     "look": [
+      0,
+      1.05,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0288
+    }
+   ]
+  },
+  {
+   "id": "stairs-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "stairs"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      2.53,
+      1.462,
+      3.818
+     ],
+     "look": [
+      0,
+      0.45,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0144
+    }
+   ]
+  },
+  {
+   "id": "blocks-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "blocks",
+     "accent": 4
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.76,
+      1.154,
+      2.656
+     ],
+     "look": [
+      0,
+      0.45,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0128
+    }
+   ]
+  },
+  {
+   "id": "frame-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "frame"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.815,
+      1.206,
+      2.739
+     ],
+     "look": [
+      0,
+      0.48,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0132
+    }
+   ]
+  },
+  {
+   "id": "cup-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "cup"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.413,
+      0.235,
+      0.622
+     ],
+     "look": [
+      0,
+      0.07,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.003
+    }
+   ]
+  },
+  {
+   "id": "cairn-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "cairn",
+     "accent": 5
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.65,
+      1.08,
+      2.49
+     ],
+     "look": [
+      0,
+      0.42,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0064
+    }
+   ]
+  },
+  {
+   "id": "key-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "key"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.99,
+      0.656,
+      1.494
+     ],
+     "look": [
+      0,
+      0.26,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0072
+    }
+   ]
+  },
+  {
+   "id": "lamp-light",
+   "look": "light",
+   "dur": 0.1,
+   "objects": [
+    {
+     "type": "lamp"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.155,
+      0.732,
+      1.743
+     ],
+     "look": [
+      0,
+      0.27,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.0084
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+.venv/
+__pycache__/
+.*_cache/
+/output/
+/raw/
+/videos/
+build/
+final.mp4
+.env*
+
+# mari, ale altora sau locale: nu intra in repo
+/references/
+*.mp4
+*.wav
+*.onnx
+*.key
+*.log
+/docs/temp.md
+.claude/worktrees/
+.claude/settings.local.json
+
+# din analysis/ raman doar codul si notele noastre (fara cadre si transcrieri din filmele altora)
+/analysis/**
+!/analysis/**/
+!/analysis/**/*.md
+!/analysis/**/*.py
+!/analysis/**/*.cjs
+!/analysis/**/*.sh
+/analysis/editing/venv/**
+/analysis/editing/hfsrc/**
+/analysis/editing/hftest/**
+/analysis/editing/yt/**
+/analysis/editing/out/**
+/analysis/voice-gap/models/**

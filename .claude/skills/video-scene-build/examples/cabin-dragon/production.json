@@ -1,0 +1,583 @@
+{
+ "title": "Cereal prize",
+ "scene": "cabin",
+ "cast": {
+  "narrator": {
+   "voice": "bm_george",
+   "speed": 1.15
+  }
+ },
+ "recap": [
+  "Noise",
+  "Bump",
+  "Occlusion",
+  "Shadows",
+  "Tone mapping",
+  "Roughness",
+  "Reflection",
+  "Fog",
+  "Bloom",
+  "Rim light"
+ ],
+ "shots": [
+  {
+   "id": "00",
+   "step": 10,
+   "cam": {
+    "pos": [
+     1.0,
+     11.6,
+     32.0
+    ],
+    "look": [
+     0.1,
+     4.0,
+     0
+    ]
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "This cabin looks like|a *cereal prize.*"
+    }
+   ],
+   "title": [
+    "Looks like a",
+    "cereal prize"
+   ],
+   "title_at": [
+    -1,
+    9
+   ],
+   "light": "rain",
+   "split": {
+    "left": 0,
+    "right": 10,
+    "chips": true,
+    "keys": [
+     [
+      0,
+      540
+     ],
+     [
+      0.4,
+      540
+     ],
+     [
+      1.2,
+      800
+     ],
+     [
+      2.2,
+      540
+     ]
+    ]
+   }
+  },
+  {
+   "id": "02",
+   "step": 1,
+   "cam": {
+    "pos": [
+     4,
+     5,
+     15
+    ],
+    "look": [
+     0.2,
+     1.6,
+     1
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "card": {
+    "title": "Procedural",
+    "italic": "Noise",
+    "code": "col *= .8 + .4\n* fbm(pos)"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Noise.|Nothing is|*one* colour."
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note1",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "step": 2,
+   "cam": {
+    "pos": [
+     -5,
+     4,
+     14
+    ],
+    "look": [
+     -1,
+     2.2,
+     0
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "card": {
+    "title": "Bump",
+    "italic": "Mapping",
+    "code": "n = perturb(n,\n  height(pos))"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Bump.|Bricks|*catch* light."
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note2",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "step": 3,
+   "cam": {
+    "pos": [
+     6,
+     6,
+     14
+    ],
+    "look": [
+     0.5,
+     1.5,
+     1
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "card": {
+    "title": "Ambient",
+    "italic": "Occlusion",
+    "code": "ao = occlude(\n  depth, uv)"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Occlusion.|Corners get|*darker.*"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note3",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "step": 4,
+   "cam": {
+    "pos": [
+     -8,
+     11,
+     24
+    ],
+    "look": [
+     0.2,
+     2.4,
+     0.5
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "card": {
+    "title": "Soft",
+    "italic": "Shadows",
+    "code": "lit = pcf(\n  lightMap, p)"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Shadows.|Nothing|*floats* now."
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note4",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "step": 5,
+   "cam": {
+    "pos": [
+     1.0,
+     11.6,
+     32.0
+    ],
+    "look": [
+     0.1,
+     4.0,
+     0
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "card": {
+    "title": "ACES",
+    "italic": "Tone Mapping",
+    "code": "col = aces(\n  col * 1.55)"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Tone mapping.|Now call the|*storm.*"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note5",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    },
+    {
+     "name": "thunder",
+     "t": 1.55,
+     "gain": 0.6
+    }
+   ],
+   "flash": [
+    1.5,
+    1.95
+   ]
+  },
+  {
+   "id": "07",
+   "step": 6,
+   "cam": {
+    "pos": [
+     -4,
+     5,
+     16
+    ],
+    "look": [
+     -1.5,
+     1.0,
+     2.5
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "light": "rain",
+   "card": {
+    "title": "Wet",
+    "italic": "Roughness",
+    "code": "gloss = mix(\n  28, 260, wet)"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Roughness.|Everything wet|*shines.*"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note6",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "step": 7,
+   "cam": {
+    "pos": [
+     -3,
+     3.4,
+     24
+    ],
+    "look": [
+     0,
+     2.0,
+     2
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "light": "rain",
+   "card": {
+    "title": "Planar",
+    "italic": "Reflection",
+    "code": "mirror camera\n  -> texture"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Reflection.|The sea copies|*all* of it."
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note7",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    },
+    {
+     "name": "thunder",
+     "t": 2.05,
+     "gain": 0.3
+    }
+   ],
+   "flash": [
+    2.0
+   ]
+  },
+  {
+   "id": "09",
+   "step": 8,
+   "cam": {
+    "pos": [
+     0,
+     9,
+     34
+    ],
+    "look": [
+     1,
+     4,
+     -8
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "light": "rain",
+   "card": {
+    "title": "Distance",
+    "italic": "Fog",
+    "code": "mix(col, fog,\n  1-exp(-d*k))"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Fog.|Far things|*fade* away."
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note8",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "step": 9,
+   "cam": {
+    "pos": [
+     3,
+     6,
+     19
+    ],
+    "look": [
+     0,
+     3,
+     0
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "light": "rain",
+   "card": {
+    "title": "Emissive",
+    "italic": "Bloom",
+    "code": "col += blur(\n  bright(col))"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Bloom.|Light the|*lamp.*"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note9",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    },
+    {
+     "name": "boom",
+     "t": 0.7,
+     "gain": 0.4
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "step": 10,
+   "cam": {
+    "pos": [
+     6,
+     7,
+     24
+    ],
+    "look": [
+     0.5,
+     3,
+     -2
+    ]
+   },
+   "lead": 0.12,
+   "dur": 2.4,
+   "hold": 0.12,
+   "wipe": 0.7,
+   "wipe_len": 0.42,
+   "light": "rain",
+   "card": {
+    "title": "Fresnel",
+    "italic": "Rim Light",
+    "code": "pow(1-dot(N,V),\n  3.0)"
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Rim light.|It traces|*every* edge."
+    }
+   ],
+   "sfx": [
+    {
+     "name": "wipe",
+     "t": 0.7,
+     "gain": 0.35
+    },
+    {
+     "name": "note10",
+     "t": 0.8999999999999999,
+     "gain": 0.55
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "step": 10,
+   "cam": {
+    "pos": [
+     6,
+     4,
+     17
+    ],
+    "look": [
+     2.6,
+     1.6,
+     3.5
+    ]
+   },
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "That was never|a *hill.*"
+    }
+   ],
+   "wake": [
+    0,
+    1
+   ],
+   "eye": [
+    0,
+    1,
+    1.0,
+    1.5
+   ],
+   "lift": [
+    0,
+    0.4
+   ],
+   "light": "rain",
+   "dur": 3
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+@font-face{font-family:Ser;src:url(fonts/Italic.ttf)}
+*{margin:0}body{background:#000}#c{width:1080px;height:1920px;display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script>
+// Painted documentary: old pictures cut into layers, a camera that travels between them, words that stand in the scene. grab(n) depends only on n.
+// World units are pixels at depth 0; the camera sits CAM in front. z > 0 is nearer. y grows downwards, the ground line is y = 1500.
+const W=1080,H=1920,FPS=30,CAM=1600,F=window.FILM,TOTAL=F.shots.reduce((a,s)=>a+s.frames,0);
+const screen=document.getElementById('c'),g=screen.getContext('2d'),make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+const [scene,x]=make(W,H),[soft,b]=make(W/4,H/4);
+const clamp=(v,a=0,k=1)=>Math.min(k,Math.max(a,v)),lerp=(a,k,t)=>a+(k-a)*t,out=t=>t<=0?0:t>=1?1:1-2**(-10*t),io=t=>{t=clamp(t);return t*t*(3-2*t)};
+const rnd=s=>{let t=(s*0x6D2B79F5+0x9E3779B9)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const P={teal:'#1f5560',ink:'#1b1512',paper:'#e5d7db',dark:'#101311',...(F.palette||{})};
+const IMG={},blurred={};
+function load(name,src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{IMG[name]=i;ok()};i.onerror=()=>no(new Error('picture not found: '+src));i.src='art/'+src})}
+/* camera at time t of a shot: keys [{t,x,y,z,ease}], x and y are what stands in the middle, z moves in; "out" lands softly, "io" starts and lands softly */
+function cam(s,t){const k=s.cam||[{t:0,x:540,y:960,z:0}];let i=0;while(i<k.length-1&&t>=k[i+1].t)i++;const a=k[i],c=k[i+1],d=t*3;let q=a;if(c){const e=(c.ease==='out'?out:io)((t-a.t)/(c.t-a.t));q={x:lerp(a.x,c.x,e),y:lerp(a.y,c.y,e),z:lerp(a.z||0,c.z||0,e),r:lerp(a.r||0,c.r||0,e)}}
+ return{x:q.x+6*Math.sin(t*.9),y:q.y+4*Math.sin(t*1.3+1),z:(q.z||0)+d,r:q.r||0}}
+const at=(c,px,py,pz)=>{const k=CAM/(CAM-pz+c.z*-1);return k>0?{x:540+(px-c.x)*k,y:960+(py-c.y)*k,k}:null};
+/* a moving value: number, or [{t,v},...] with a soft start and landing between keys; t may be a mark such as w:hits */
+const val=(v,t,d=0)=>{if(v===undefined)return d;if(!Array.isArray(v))return v;let r=v[0].v;for(let i=1;i<v.length;i++)if(t>=v[i-1].t)r=lerp(v[i-1].v,v[i].v,io((t-v[i-1].t)/(v[i].t-v[i-1].t)));return r};
+function parts(l,t){ // paper-puppet moves: every part turns round its own pivot
+ const p=(F.art[l.img]||{}).parts;if(!p)return null;const ph=t*(l.pace||2)*Math.PI;return p.map(q=>({...q,a:(l.act==='walk'?(q.swing||0)*Math.sin(ph+(q.phase||0)):0)+(l.act==='shake'?(q.shake||0)*Math.sin(t*22):0)}))}
+function layer(l,s,t,c){
+ if(t<(l.from??-1)||t>=(l.to??1e9))return;const im=IMG[l.img];if(!im)throw new Error(`${s.id}: no picture "${l.img}"`);
+ let px=val(l.x,t,540),py=val(l.y,t,1500),h=l.h||1000,rot=val(l.rot,t);const lt=t-(l.from??0),ph=t*(l.pace||2)*Math.PI;
+ if(l.enter){const e=out(lt/(l.enter_len||.8));if(l.enter==='up')py+=(1-e)*(h+300);if(l.enter==='left')px-=(1-e)*1500;if(l.enter==='right')px+=(1-e)*1500;if(l.enter==='pop')h*=lerp(.3,1,e)}
+ if(l.act==='walk'){py-=Math.abs(Math.cos(ph))*h*.012;rot+=.012*Math.sin(ph)}
+ if(l.act==='laugh'){py-=Math.abs(Math.sin(t*9+(l.phase||0)))*h*.018;rot+=.02*Math.sin(t*9+(l.phase||0))}
+ if(l.act==='shout'){rot+=.035*Math.sin(t*13+(l.phase||0));px+=6*Math.sin(t*17)}
+ if(l.act==='sway')rot+=.012*Math.sin(t*2+(l.phase||0));
+ if(l.act==='ride'){py-=Math.abs(Math.sin(t*11))*14;rot+=.012*Math.sin(t*11+1)}
+ const p=at(c,px,py,l.z||0);if(!p)return;const k=h*p.k/im.height,w=im.width*k,hh=im.height*k,ax=l.back?.5:(l.ax??.5),ay=l.back?.5:(l.ay??1);
+ if(p.x-w>W+200&&!rot||p.x+w<-200)return;
+ x.save();x.translate(p.x,p.y);x.rotate(rot);if(l.flip)x.scale(-1,1);x.globalAlpha=val(l.alpha,t,1);
+ const f=[];if(l.tone)f.push(l.tone);if(l.blur)f.push(`blur(${(l.blur*p.k).toFixed(1)}px)`);x.filter=f.join(' ')||'none';
+ if(l.shadow!==false&&!l.back){x.save();x.filter='blur(14px)';x.globalAlpha*=.42;x.fillStyle='#0a0705';x.beginPath();x.ellipse(0,-4,w*.42,hh*.022+6,0,0,7);x.fill();x.restore()}
+ const q=parts(l,t);
+ if(!q)x.drawImage(im,-w*ax,-hh*ay,w,hh);
+ else for(const z of q){const [bx,by,bw,bh]=z.box;x.save();x.translate(-w*ax+z.pivot[0]*k,-hh*ay+z.pivot[1]*k);x.rotate(z.a);x.beginPath();const poly=z.poly||[[bx,by],[bx+bw,by],[bx+bw,by+bh],[bx,by+bh]];poly.forEach(([u,v],i)=>x[i?'lineTo':'moveTo']((u-z.pivot[0])*k,(v-z.pivot[1])*k));x.clip();x.drawImage(im,-z.pivot[0]*k,-z.pivot[1]*k,w,hh);x.restore()}
+ x.restore()}
+/* the street floor: wet stones drawn in perspective, only where a shot asks for it */
+function floor(f,c,t){const y0=at(c,540,f.y??1500,f.far??-900),y1=at(c,540,f.y??1500,f.near??700);if(!y0||!y1)return;const q=x.createLinearGradient(0,y0.y,0,H);q.addColorStop(0,f.a||'#6b5a48');q.addColorStop(1,f.b||'#2c2119');x.fillStyle=q;x.fillRect(0,y0.y,W,H-y0.y);
+ for(let r=0;r<26;r++){const z=(f.far??-900)+r*r*3+r*34;for(let i=-9;i<20;i++){const e=rnd(r*57+i+900),p=at(c,i*110+(r%2)*55+e*30,f.y??1500,z);if(!p||p.y>H+40||p.x<-90||p.x>W+90)continue;x.fillStyle=e>.55?`rgba(230,205,170,${.05+.1*e})`:`rgba(20,12,8,${.1+.18*e})`;x.beginPath();x.ellipse(p.x,p.y,44*p.k,9*p.k+r*.25,0,0,7);x.fill()}}}
+function rain(k,t){x.save();x.strokeStyle='rgba(225,230,235,.34)';for(let i=0;i<150*k;i++){const r=rnd(i+31),d=.5+r,sp=1500+900*d,y=(rnd(i+77)*2300+t*sp)%2300-200,u=(rnd(i+5)*1500-t*170*d)%1500;x.lineWidth=1+1.6*r;x.beginPath();x.moveTo((u+1500)%1500-200,y);x.lineTo((u+1500)%1500-200-14*d,y+90*d);x.stroke()}x.restore()}
+/* words: said one by one at their own spoken time. They hold their place on the screen and only lean with the camera; "world": true lets them stand in the scene, so the camera leaves them behind */
+const spot=(s,w,t,c,y)=>{if(w.world)return at(c,w.x??540,y,w.z||0);const o=cam(s,0);return{x:(w.x??540)-clamp((c.x-o.x)*.08,-24,24),y:y-clamp((c.y-o.y)*.08,-24,24),k:1+clamp((c.z-o.z)/9000,-.03,.05)}};
+function words(s,t,c,caps){const w=s.words||{},style=w.style||'band',size=w.size||92;let y=w.y??520;
+ for(const cap of caps){const said=t+s.start;if(said<cap.t0-.02&&style!=='band')continue;if(said<cap.t0-.02)continue;if(w.one&&said>=cap.t1)continue;const big=cap.words.some(q=>q.key),px=size*(big?w.big||1.55:1);x.font=`${px}px Ser`;x.letterSpacing=`${-px*.022}px`;
+  const all=cap.words.map(q=>q.w).join(' ').replace(/ ([?!.,])/g,'$1'),full=x.measureText(all).width,n=cap.words.filter((q,i)=>said>=(q.at??cap.t0)-.02).length||1,txt=cap.words.slice(0,n).map(q=>q.w).join(' '),fit=Math.min(1,(w.max||860)/full),
+   p=spot(s,w,t,c,y+px*fit*.5);if(!p){continue}const k=p.k*fit;x.save();x.translate(p.x,p.y);x.scale(k,k);x.textBaseline='middle';x.textAlign='left';const l=w.align==='left'?0:-full/2;
+  if(style==='band'){x.fillStyle=w.color||P.teal;const now=said-(cap.words[n-1].at??cap.t0),was=n>1?x.measureText(cap.words.slice(0,n-1).map(q=>q.w).join(' ')).width:0;x.fillRect(l-px*.2,-px*.52,lerp(was,x.measureText(txt).width,out(clamp(now/.16)))+px*.4,px*1.02);x.beginPath();x.rect(l-px*.2,-px,lerp(was,x.measureText(txt).width,out(clamp(now/.16)))+px*.4,px*2);x.clip()}
+  x.fillStyle=style==='card'?P.ink:(big&&style==='plain'?w.accent||'#ffd98c':'#fff8ec');if(style==='plain'){x.shadowColor='rgba(0,0,0,.75)';x.shadowBlur=18}x.fillText(txt,l,px*.05);x.restore();
+  if(!w.one)y+=px*fit*1.1}x.letterSpacing='0px'}
+/* one finish over every picture, so that prints, paintings and drawings look like one film */
+function finish(s,n,t){const tt=Math.floor(n/2);b.globalCompositeOperation='copy';b.filter='blur(7px)';b.drawImage(scene,0,0,W/4,H/4);b.filter='none';g.globalCompositeOperation='source-over';g.filter=s.grade||F.grade||'none';g.drawImage(scene,0,0);g.filter='none';
+ g.globalCompositeOperation='screen';g.globalAlpha=.16;g.drawImage(soft,0,0,W,H);g.globalAlpha=1;
+ if(s.beam!==false&&!s.card){g.globalCompositeOperation='soft-light';const q=g.createLinearGradient(100,0,900,1500);q.addColorStop(.2,'rgba(255,220,160,0)');q.addColorStop(.42,'rgba(255,225,170,.5)');q.addColorStop(.62,'rgba(255,220,160,0)');g.fillStyle=q;g.fillRect(0,0,W,H)}
+ g.globalCompositeOperation='multiply';const v=g.createRadialGradient(540,900,420,540,960,1250);v.addColorStop(0,'rgba(255,255,255,1)');v.addColorStop(1,s.card?'rgb(190,175,170)':'rgb(58,44,38)');g.fillStyle=v;g.fillRect(0,0,W,H);g.fillStyle=LINES;g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='source-over';for(let i=0;i<26;i++){const r=rnd(tt*41+i);g.fillStyle=`rgba(255,245,225,${.12+.3*rnd(tt*13+i)})`;g.fillRect(rnd(tt*7+i*3)*W,r*H,1+2.5*r,1+(i<3?26*r:2))}
+ if(s.flash){const k=Math.floor((t-s.flash.t)*15);if(k===0||k===1){g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalCompositeOperation='multiply';g.fillStyle='#7fe0e6';g.fillRect(0,0,W,H)}if(k===2){g.globalCompositeOperation='multiply';g.fillStyle='#ff4a30';g.fillRect(0,0,W,H)}g.globalCompositeOperation='source-over'}
+ if(s.dip){const k=1-clamp(t/.25);if(k>0){g.globalAlpha=k;g.fillStyle='#0f1f1a';g.fillRect(0,0,W,H);g.globalAlpha=1}}}
+let LINES;{const [l,q]=make(4,4);q.fillStyle='#fff';q.fillRect(0,0,4,4);q.fillStyle='rgb(222,214,206)';q.fillRect(0,0,1,4);q.fillStyle='rgb(240,236,230)';q.fillRect(0,2,4,1);LINES=g.createPattern(l,'repeat')}
+function draw(n){n=clamp(Math.round(n),0,TOTAL-1);const T=Math.floor(n/2)*2/FPS+1e-4,time=n/FPS,s=F.shots.find(q=>time<q.start+q.dur-1e-6)||F.shots.at(-1),t=Math.max(0,T-s.start),c=cam(s,t);
+ x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.filter='none';x.fillStyle=s.card?P.paper:P.dark;x.fillRect(0,0,W,H);
+ if(c.r){x.translate(540,960);x.rotate(c.r);x.translate(-540,-960)}
+ const L=[...(s.layers||[])].sort((a,q)=>(a.z||0)-(q.z||0));let laid=!s.floor,said=false;const caps=F.captions.filter(q=>q.t0>=s.start-.05&&q.t0<s.start+s.dur),wz=s.words?.z||0;
+ for(const l of L){if(!laid&&!l.back){floor(s.floor,c,t);laid=true}if(!said&&s.words?.behind&&(l.z||0)>wz){words(s,t,c,caps);said=true}layer(l,s,t,c)}
+ if(!laid)floor(s.floor,c,t);if(s.rain)rain(s.rain,T);if(!said)words(s,t,c,caps);x.setTransform(1,0,0,1,0,0);finish(s,n,t)}
+window.TOTAL=TOTAL;
+window.grab=(n,q=.93,label)=>{draw(n);if(label){g.font='46px Ser';g.fillStyle='#ff0';g.fillText(label,40,1890)}return screen.toDataURL('image/jpeg',q)};
+/* what is checked over the whole film: is every line of words inside the safe area when it has been said? */
+window.AUDITED='words stay inside the frame while they are said';
+window.audit=()=>F.shots.flatMap(s=>{const caps=F.captions.filter(q=>q.t0>=s.start-.05&&q.t0<s.start+s.dur),w=s.words||{},f=[];let y=w.y??520;for(const cap of caps){const big=cap.words.some(q=>q.key),px=(w.size||92)*(big?w.big||1.55:1);x.font=`${px}px Ser`;x.letterSpacing=`${-px*.022}px`;const full=x.measureText(cap.words.map(q=>q.w).join(' ')).width,fit=Math.min(1,(w.max||860)/full);
+ for(const t of[cap.t0-s.start+.1,Math.min(cap.t1-s.start,s.dur)-.05]){const p=spot(s,w,t,cam(s,t),y+px*fit*.5);if(!p)continue;const half=full*fit*p.k/2+px*.2,l=w.align==='left'?p.x-px*.2:p.x-half,r=w.align==='left'?p.x+full*fit*p.k:p.x+half;if(l<20||r>1060||p.y<200||p.y>1560)f.push(`${s.id} at ${(s.start+t).toFixed(1)} s: "${cap.words.map(q=>q.w).join(' ')}" leaves the frame (x ${l|0}-${r|0}, y ${p.y|0})`)}
+ if(!w.one)y+=px*fit*1.1}return f});
+(async()=>{await Promise.all([document.fonts.load('80px Ser'),...Object.entries(F.art).map(([k,v])=>load(k,v.file))]);draw(0);window.READY=true})().catch(e=>{throw e});
+</script></body></html>

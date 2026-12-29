@@ -1,0 +1,33 @@
+{
+  "title": "Nobody says that word here",
+  "lang": "en",
+  "characters": {
+    "milo": {
+      "voice": "am_puck",
+      "speed": 1.15,
+      "look": { "shirt": "#1fa67a", "hoodie": true, "pants": "#3a3f55", "shoes": "#ffffff", "hair": ["curly", "#3b2418"], "badge": ["bolt", "#ffd23f"] }
+    },
+    "bibo": {
+      "voice": "am_fenrir",
+      "speed": 1.0,
+      "look": { "shirt": "#8d55ff", "stripe": "#ffd23f", "pants": "#27406b", "shoes": "#ff4b3e", "hair": ["spiky", "#f2d16b"] }
+    }
+  },
+  "shots": [
+    {
+      "id": "s1", "set": "street", "time": "night", "camera": "close", "on": "milo",
+      "cast": [{ "who": "milo", "face": "smile" }],
+      "lines": [{ "who": "milo", "text": "In this town, there is one word you can never say." }],
+      "hold": 0.1
+    },
+    {
+      "id": "s2", "set": "street", "time": "night", "camera": "medium", "on": "bibo",
+      "cast": [
+        { "who": "bibo", "at": [0, 0], "pose": "yell", "face": "happy" },
+        { "who": "milo", "at": [-3.4, -1.5], "yaw": 60, "face": "shock" }
+      ],
+      "lines": [{ "who": "bibo", "text": "HUSS!" }],
+      "hold": 0.8
+    }
+  ]
+}

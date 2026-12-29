@@ -1,0 +1,940 @@
+{
+ "title": "Full stop",
+ "voice": true,
+ "cast": {
+  "me": {
+   "voice": "af_heart",
+   "speed": 1.0
+  }
+ },
+ "palette": {
+  "ink": "#1a1624",
+  "paper": "#f2ecdd",
+  "hot": "#f4481f",
+  "cool": "#2436d9"
+ },
+ "shots": [
+  {
+   "id": "01",
+   "bg": "paper",
+   "els": [
+    {
+     "kind": "text",
+     "text": "I TOLD MUM\nI'M MOVING OUT.",
+     "x": 540,
+     "y": 470,
+     "size": 92,
+     "color": "ink"
+    },
+    {
+     "kind": "text",
+     "text": "she said:",
+     "x": 540,
+     "y": 745,
+     "size": 130,
+     "color": "cool",
+     "font": "serif"
+    },
+    {
+     "kind": "text",
+     "text": "OK",
+     "x": 465,
+     "y": 1010,
+     "size": 450,
+     "color": "ink",
+     "id": "ok",
+     "maxw": 760
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "circle",
+     "x": 868,
+     "y": 1100,
+     "size": 62,
+     "color": "hot",
+     "loop": {
+      "type": "pulse",
+      "period": 1.0,
+      "amp": 0.16
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "I told Mum I'm moving out. She said: okay.",
+     "speed": 1.08
+    }
+   ],
+   "lead": 0.05,
+   "hold": 0.43,
+   "push": 0.04
+  },
+  {
+   "id": "02",
+   "bg": "hot",
+   "els": [
+    {
+     "kind": "text",
+     "text": "NOT\n“YAY!”",
+     "x": 540,
+     "y": 660,
+     "size": 210,
+     "color": "paper",
+     "enter": {
+      "type": "slam",
+      "t": 0.5
+     }
+    },
+    {
+     "kind": "text",
+     "text": "NOT\n“WHY?”",
+     "x": 540,
+     "y": 1180,
+     "size": 210,
+     "color": "ink",
+     "enter": {
+      "type": "slam",
+      "t": "line2"
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Not yay.",
+     "say": "Not, yay!"
+    },
+    {
+     "who": "me",
+     "text": "Not why.",
+     "say": "Not, why?"
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.48,
+   "in": {
+    "type": "through",
+    "dur": 0.55,
+    "src": "ok.0",
+    "hole": 62
+   }
+  },
+  {
+   "id": "03",
+   "bg": "ink",
+   "els": [
+    {
+     "kind": "text",
+     "text": "JUST",
+     "x": 540,
+     "y": 560,
+     "size": 170,
+     "color": "paper",
+     "enter": {
+      "type": "rise",
+      "t": 0.42
+     }
+    },
+    {
+     "kind": "text",
+     "text": "OKAY",
+     "x": 520,
+     "y": 900,
+     "size": 260,
+     "color": "paper",
+     "enter": {
+      "type": "slam",
+      "t": "w:okay"
+     },
+     "maxw": 760
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "circle",
+     "x": 540,
+     "y": 1290,
+     "size": 105,
+     "color": "hot",
+     "enter": {
+      "type": "drop",
+      "t": "w:full-0.2"
+     }
+    },
+    {
+     "kind": "burst",
+     "x": 540,
+     "y": 1290,
+     "t": "w:full+0.1",
+     "color": "paper",
+     "r": 210
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Just okay. Full stop.",
+     "speed": 0.95
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.53,
+   "in": {
+    "type": "squash",
+    "dur": 0.55
+   }
+  },
+  {
+   "id": "04",
+   "bg": "hot",
+   "els": [
+    {
+     "kind": "text",
+     "text": "WHAT DOES\nA FULL STOP",
+     "x": 540,
+     "y": 620,
+     "size": 125,
+     "color": "ink",
+     "enter": {
+      "type": "rise",
+      "t": 0.42
+     }
+    },
+    {
+     "kind": "text",
+     "text": "MEAN?",
+     "x": 540,
+     "y": 920,
+     "size": 260,
+     "color": "paper",
+     "enter": {
+      "type": "slam",
+      "t": "w:mean"
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "circle",
+     "x": 540,
+     "y": 1330,
+     "size": 90,
+     "color": "ink",
+     "enter": {
+      "type": "drop",
+      "t": 0.5
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "What does a full stop mean?"
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.48,
+   "in": {
+    "type": "flood",
+    "dur": 0.6,
+    "src": "dot"
+   }
+  },
+  {
+   "id": "05",
+   "bg": "ink",
+   "els": [
+    {
+     "kind": "text",
+     "text": "ANGRY?",
+     "x": 540,
+     "y": 520,
+     "size": 215,
+     "color": "paper",
+     "enter": {
+      "type": "slam",
+      "t": 0.2
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "circle",
+     "x": 540,
+     "y": 1110,
+     "size": 300,
+     "color": "hot",
+     "to": [
+      {
+       "t": 0.35,
+       "dur": 0.35,
+       "shape": "burst",
+       "size": 340,
+       "rot": 40
+      }
+     ],
+     "trail": [
+      "paper",
+      "cool"
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Angry?",
+     "speed": 0.9
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.78,
+   "in": {
+    "type": "morph",
+    "dur": 0.45
+   }
+  },
+  {
+   "id": "06",
+   "bg": "paper",
+   "els": [
+    {
+     "kind": "text",
+     "text": "HURT?",
+     "x": 540,
+     "y": 520,
+     "size": 260,
+     "color": "ink",
+     "enter": {
+      "type": "drop",
+      "t": 0.2
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "drop",
+     "x": 540,
+     "y": 1110,
+     "size": 330,
+     "color": "cool",
+     "to": [
+      {
+       "t": 0.6,
+       "dur": 0.3,
+       "sy": 0.86,
+       "sx": 1.1,
+       "y": 1160
+      },
+      {
+       "t": 0.9,
+       "dur": 0.4,
+       "sy": 1,
+       "sx": 1,
+       "y": 1110
+      }
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Hurt?",
+     "speed": 0.9
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.78,
+   "in": {
+    "type": "morph",
+    "dur": 0.5
+   }
+  },
+  {
+   "id": "07",
+   "bg": "cool",
+   "els": [
+    {
+     "kind": "count",
+     "x": 540,
+     "y": 440,
+     "size": 230,
+     "color": "paper",
+     "a": 0,
+     "b": 21,
+     "t": 0.35,
+     "dur": 1.3,
+     "suffix": " MIN"
+    },
+    {
+     "kind": "text",
+     "text": "OF NOTHING.",
+     "x": 540,
+     "y": 650,
+     "size": 100,
+     "color": "paper",
+     "enter": {
+      "type": "rise",
+      "t": "w:nothing"
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "clock",
+     "x": 540,
+     "y": 1140,
+     "size": 330,
+     "color": "paper",
+     "to": [
+      {
+       "t": 0.5,
+       "dur": 0.4,
+       "rot": 120
+      },
+      {
+       "t": 1.1,
+       "dur": 0.4,
+       "rot": 250
+      }
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Twenty one minutes of nothing."
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.48,
+   "in": {
+    "type": "morph",
+    "dur": 0.5
+   }
+  },
+  {
+   "id": "08",
+   "bg": "paper",
+   "els": [
+    {
+     "kind": "text",
+     "text": "then she's\ntyping",
+     "x": 540,
+     "y": 640,
+     "size": 170,
+     "color": "ink",
+     "enter": {
+      "type": "rise",
+      "t": 0.5
+     },
+     "font": "serif"
+    },
+    {
+     "kind": "shape",
+     "id": "d1",
+     "shape": "circle",
+     "x": 320,
+     "y": 1150,
+     "size": 82,
+     "color": "ink",
+     "enter": {
+      "type": "pop",
+      "t": 0.55
+     },
+     "loop": {
+      "type": "hop",
+      "period": 0.75,
+      "amp": 90
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "d2",
+     "shape": "circle",
+     "x": 540,
+     "y": 1150,
+     "size": 82,
+     "color": "hot",
+     "loop": {
+      "type": "hop",
+      "period": 0.75,
+      "amp": 90,
+      "phase": 0.18
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "d3",
+     "shape": "circle",
+     "x": 760,
+     "y": 1150,
+     "size": 82,
+     "color": "ink",
+     "enter": {
+      "type": "pop",
+      "t": 0.62
+     },
+     "loop": {
+      "type": "hop",
+      "period": 0.75,
+      "amp": 90,
+      "phase": 0.36
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Then, she's typing."
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.73,
+   "in": {
+    "type": "shrink",
+    "dur": 0.6,
+    "to": "d2"
+   }
+  },
+  {
+   "id": "09",
+   "bg": "ink",
+   "els": [
+    {
+     "kind": "text",
+     "text": "HOW BIG IS\nYOUR NEW\n*BED?*",
+     "x": 540,
+     "y": 610,
+     "size": 170,
+     "color": "paper",
+     "enter": {
+      "type": "rise",
+      "t": 0.4
+     },
+     "id": "q"
+    },
+    {
+     "kind": "shape",
+     "id": "bed",
+     "shape": "bed",
+     "x": 540,
+     "y": 1140,
+     "size": 340,
+     "color": "hot",
+     "enter": {
+      "type": "pop",
+      "t": "w:bed"
+     }
+    },
+    {
+     "kind": "line",
+     "pts": [
+      [
+       270,
+       1390
+      ],
+      [
+       810,
+       1390
+      ]
+     ],
+     "ticks": 54,
+     "color": "paper",
+     "width": 12,
+     "enter": {
+      "t": "w:bed",
+      "dur": 0.7
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "How big is your new bed?"
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.68,
+   "in": {
+    "type": "squash",
+    "dur": 0.55,
+    "y": 1150
+   }
+  },
+  {
+   "id": "10",
+   "bg": "paper",
+   "els": [
+    {
+     "kind": "text",
+     "text": "DO YOU EVEN\nOWN A *PAN?*",
+     "x": 540,
+     "y": 540,
+     "size": 120,
+     "color": "ink",
+     "enter": {
+      "type": "rise",
+      "t": 0.35
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "obj",
+     "shape": "pan",
+     "x": 540,
+     "y": 1080,
+     "size": 390,
+     "color": "cool",
+     "src": "q.15",
+     "to": [
+      {
+       "t": "w:pan",
+       "dur": 0.35,
+       "rot": -18,
+       "y": 1020
+      },
+      {
+       "t": "w:pan+0.4",
+       "dur": 0.3,
+       "rot": 0,
+       "y": 1080
+      }
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Do you even own a pan?"
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.63,
+   "in": {
+    "type": "take",
+    "dur": 0.6
+   }
+  },
+  {
+   "id": "11",
+   "bg": "cool",
+   "els": [
+    {
+     "kind": "text",
+     "text": "IS THERE\nA LIFT?",
+     "x": 540,
+     "y": 520,
+     "size": 185,
+     "color": "paper",
+     "enter": {
+      "type": "slide",
+      "t": 0.2
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "stairs",
+     "shape": "stairs",
+     "x": 540,
+     "y": 1150,
+     "size": 290,
+     "color": "paper",
+     "enter": {
+      "type": "pop",
+      "t": 0.3
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "ball",
+     "shape": "circle",
+     "x": 320,
+     "y": 1300,
+     "size": 56,
+     "color": "hot",
+     "to": [
+      {
+       "t": 0.65,
+       "dur": 0.22,
+       "x": 470,
+       "y": 1150
+      },
+      {
+       "t": 0.9,
+       "dur": 0.22,
+       "x": 610,
+       "y": 1000
+      },
+      {
+       "t": 1.15,
+       "dur": 0.22,
+       "x": 750,
+       "y": 850
+      }
+     ],
+     "trail": [
+      "paper"
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Is there a lift?"
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.68,
+   "in": {
+    "type": "roll",
+    "dur": 0.6,
+    "color": "hot",
+    "y": 1360
+   }
+  },
+  {
+   "id": "12",
+   "bg": "hot",
+   "els": [
+    {
+     "kind": "text",
+     "text": "COME\nSUNDAY.",
+     "x": 540,
+     "y": 500,
+     "size": 200,
+     "color": "paper",
+     "enter": {
+      "type": "slam",
+      "t": 0.45
+     }
+    },
+    {
+     "kind": "text",
+     "text": "BRING YOUR\nWASHING.",
+     "x": 540,
+     "y": 830,
+     "size": 105,
+     "color": "ink",
+     "enter": {
+      "type": "rise",
+      "t": "w:bring"
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "drum",
+     "shape": "drum",
+     "x": 520,
+     "y": 1260,
+     "size": 250,
+     "color": "ink",
+     "enter": {
+      "type": "drop",
+      "t": 0.4
+     },
+     "loop": {
+      "type": "wobble",
+      "period": 0.28,
+      "amp": 3
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Come Sunday."
+    },
+    {
+     "who": "me",
+     "text": "Bring your washing."
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.58,
+   "in": {
+    "type": "flip",
+    "dur": 0.6
+   }
+  },
+  {
+   "id": "13",
+   "bg": "ink",
+   "els": [
+    {
+     "kind": "text",
+     "text": "so that\nfull stop?",
+     "x": 540,
+     "y": 620,
+     "size": 185,
+     "color": "paper",
+     "enter": {
+      "type": "rise",
+      "t": 0.4
+     },
+     "font": "serif"
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "circle",
+     "x": 540,
+     "y": 1140,
+     "size": 130,
+     "color": "hot",
+     "loop": {
+      "type": "pulse",
+      "period": 0.7,
+      "amp": 0.14
+     }
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "So, that full stop?"
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.53,
+   "in": {
+    "type": "through",
+    "dur": 0.55,
+    "src": "drum",
+    "hole": 150,
+    "zoom": 14
+   }
+  },
+  {
+   "id": "14",
+   "bg": "paper",
+   "els": [
+    {
+     "kind": "text",
+     "text": "IT WAS A",
+     "x": 540,
+     "y": 520,
+     "size": 150,
+     "color": "ink",
+     "enter": {
+      "type": "rise",
+      "t": 0.2
+     }
+    },
+    {
+     "kind": "text",
+     "text": "COMMA.",
+     "x": 540,
+     "y": 750,
+     "size": 210,
+     "color": "hot",
+     "enter": {
+      "type": "slam",
+      "t": "w:comma"
+     }
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "circle",
+     "x": 540,
+     "y": 1140,
+     "size": 130,
+     "color": "hot",
+     "to": [
+      {
+       "t": "w:comma-0.1",
+       "dur": 0.45,
+       "shape": "comma",
+       "size": 290,
+       "y": 1180
+      }
+     ],
+     "trail": [
+      "cool",
+      "ink"
+     ]
+    },
+    {
+     "kind": "burst",
+     "x": 540,
+     "y": 1150,
+     "t": "w:comma+0.35",
+     "color": "cool",
+     "r": 330
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "It was a comma.",
+     "speed": 0.9
+    }
+   ],
+   "lead": 0.1,
+   "hold": 0.83,
+   "in": {
+    "type": "morph",
+    "dur": 0.5
+   }
+  },
+  {
+   "id": "15",
+   "bg": "paper",
+   "els": [
+    {
+     "kind": "text",
+     "text": "OK",
+     "x": 465,
+     "y": 660,
+     "size": 430,
+     "color": "ink",
+     "enter": {
+      "type": "slam",
+      "t": 0.3
+     },
+     "maxw": 760
+    },
+    {
+     "kind": "text",
+     "text": "see you Sunday.",
+     "x": 540,
+     "y": 1420,
+     "size": 112,
+     "color": "cool",
+     "enter": {
+      "type": "rise",
+      "t": "w:see"
+     },
+     "font": "serif"
+    },
+    {
+     "kind": "shape",
+     "id": "dot",
+     "shape": "comma",
+     "x": 868,
+     "y": 790,
+     "size": 105,
+     "color": "hot"
+    }
+   ],
+   "lines": [
+    {
+     "who": "me",
+     "text": "Okay, see you Sunday."
+    }
+   ],
+   "lead": 0.1,
+   "hold": 1.23,
+   "out": {
+    "type": "shatter",
+    "dur": 0.8
+   },
+   "in": {
+    "type": "morph",
+    "dur": 0.5
+   }
+  }
+ ]
+}

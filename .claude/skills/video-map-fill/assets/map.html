@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{width:540px;height:960px}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="production.js"></script>
+<script src="base.js"></script>
+<script>
+'use strict';
+// Both countries are drawn at the same scale (km per pixel), so the sizes can be compared by eye.
+const M = F.map, KM = 111.2, fits = F.fits !== false;
+function shape(c) {
+  const all = c.rings.flat(), lats = all.map((p) => p[1]), lons = all.map((p) => p[0]);
+  const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2, lon0 = (Math.min(...lons) + Math.max(...lons)) / 2, k = Math.cos(lat0 * Math.PI / 180);
+  const rings = c.rings.map((r) => r.map(([lon, lat]) => [(lon - lon0) * k * KM, -(lat - lat0) * KM]));
+  const xs = rings.flat().map((p) => p[0]), ys = rings.flat().map((p) => p[1]);
+  return { rings, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+const A = shape(M.a), B = shape(M.b);
+const SCALE = Math.min(720 / Math.max(B.x1 - B.x0, A.x1 - A.x0), 700 / Math.max(B.y1 - B.y0, A.y1 - A.y0));
+const MID = { x: 510, y: 930 };
+
+function trace(g, s, cx, cy, k) {
+  g.beginPath();
+  for (const r of s.rings) { r.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](cx + x * k, cy + y * k)); g.closePath(); }
+}
+function flag(g, f, x, y, w, h) {
+  const n = f.colors.length, v = f.type !== 'h';
+  f.colors.forEach((c, i) => { g.fillStyle = c; if (v) g.fillRect(x + w * i / n, y, w / n + 1, h); else g.fillRect(x, y + h * i / n, w, h / n + 1); });
+}
+function country(g, s, c, cx, cy, k, o = {}) {
+  g.save();
+  g.globalAlpha = o.alpha ?? 1;
+  trace(g, s, cx, cy, k);
+  if (o.flag) { g.save(); g.clip(); flag(g, o.flag, cx + s.x0 * k, cy + s.y0 * k, (s.x1 - s.x0) * k, (s.y1 - s.y0) * k); g.restore(); trace(g, s, cx, cy, k); }
+  else if (o.fill) { g.fillStyle = o.fill; g.fill(); }
+  g.lineWidth = o.width ?? 6; g.strokeStyle = o.stroke ?? '#f4f1e8'; g.lineJoin = 'round'; g.stroke();
+  g.restore();
+}
+
+// How high the fill has to stand so that it covers `share` of B's area (not of its height).
+const rows = (() => {
+  const c = document.createElement('canvas'); c.width = 400; c.height = 500;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const k = Math.min(380 / (B.x1 - B.x0), 480 / (B.y1 - B.y0));
+  trace(g, B, 200 - (B.x0 + B.x1) / 2 * k, 250 - (B.y0 + B.y1) / 2 * k, k); g.fill();
+  const d = g.getImageData(0, 0, 400, 500).data, row = [];
+  for (let y = 499; y >= 0; y--) { let n = 0; for (let x = 0; x < 400; x++) if (d[(y * 400 + x) * 4 + 3] > 127) n++; row.push(n); }
+  const top = 250 - (B.y1 - B.y0) * k / 2, tall = (B.y1 - B.y0) * k;
+  return { row, total: row.reduce((a, b) => a + b, 0), up: (i) => clamp((top + tall - (499 - i)) / tall) };
+})();
+function level(share) {
+  if (share >= 1) return 1;
+  let sum = 0;
+  for (let i = 0; i < rows.row.length; i++) { sum += rows.row[i]; if (sum >= share * rows.total) return rows.up(i); }
+  return 1;
+}
+
+const PCT = 100 * M.a.area_km2 / M.b.area_km2;
+const RO = window.FILM.lang === 'ro';
+const km = (v) => Math.round(v).toLocaleString(RO ? 'ro-RO' : 'en-US') + ' km²';
+
+boot((g, i, t, sh) => {
+  const p = sh.phase, u = t / sh.dur;
+  const sea = g.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#0f2338'); sea.addColorStop(1, '#091624');
+  g.fillStyle = sea; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#ffffff0d'; g.lineWidth = 2;
+  const drift = (sh.start + t) * 24 % 160;
+  for (let x = 60 - 160 + drift; x < W; x += 160) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 80; y < H; y += 160) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+
+  const title = p === 'answer' ? (fits ? (RO ? 'Da.' : 'Yes.') : (RO ? 'Nu.' : 'No.')) : (F.title || (RO ? `Încape ${M.a.name} în ${M.b.name}?` : `Does ${M.a.name} fit inside ${M.b.name}?`));
+  text(g, title, 540, 370, { size: p === 'answer' ? 170 : 82, font: 'Display', weight: 400, maxw: 880 });
+
+  // The camera never stands still: it pushes in on the maps, the words stay put.
+  const push = () => { const z = lerp(.95, 1.06, u), sway = Math.sin(u * Math.PI * 2) * 14; g.save(); g.translate(MID.x + sway, MID.y); g.scale(z, z); g.translate(-MID.x, -MID.y); };
+
+  if (p === 'question') {
+    push();
+    country(g, A, M.a, 300, 980, SCALE * .62, { flag: M.a.flag, alpha: out(u * 3) });
+    country(g, B, M.b, 760, 980, SCALE * .62, { alpha: out(u * 3 - .3) });
+    g.restore();
+    text(g, '?', 530, 1420, { size: 220, font: 'Display', weight: 400, color: '#ffd23f', alpha: out(u * 2 - .5) });
+    return;
+  }
+  if (p === 'a' || p === 'b') {
+    const c = M[p], s = p === 'a' ? A : B;
+    push();
+    country(g, s, c, MID.x, MID.y, SCALE * lerp(.86, 1, out(u * 2)), { flag: c.flag, fill: '#ffffff14', alpha: out(u * 3) });
+    g.restore();
+    text(g, c.name[0].toUpperCase() + c.name.slice(1), 510, 1400, { size: 76 });
+    text(g, km(c.area_km2), 510, 1490, { size: 52, weight: 500, color: '#b9c7d8' });
+    return;
+  }
+  const move = p === 'move' ? ease((u - .15) / .7) : 1;
+  const fill = p === 'move' ? 0 : p === 'fill' ? ease(u / .82) : 1;
+  push();
+  country(g, B, M.b, MID.x, MID.y, SCALE, { fill: '#ffffff12' });
+  if (fill > 0) {
+    const tall = (B.y1 - B.y0) * SCALE, foot = MID.y + B.y1 * SCALE, h = tall * level(Math.min(PCT, 100) / 100 * fill);
+    g.save(); trace(g, B, MID.x, MID.y, SCALE); g.clip();
+    g.beginPath(); g.rect(0, foot - h, W, h); g.clip();
+    flag(g, M.a.flag, MID.x + B.x0 * SCALE, MID.y + B.y0 * SCALE, (B.x1 - B.x0) * SCALE, tall);
+    g.restore();
+    country(g, B, M.b, MID.x, MID.y, SCALE, {});
+  }
+  if (p === 'move') country(g, A, M.a, lerp(MID.x - 900, MID.x, move), MID.y, SCALE, { flag: M.a.flag, alpha: lerp(1, .82, move) });
+  g.restore();
+  if (p === 'move') text(g, RO ? `${M.a.name}, la aceeași scară` : `${M.a.name}, same scale`, 510, 1440, { size: 56, weight: 600 });
+  else {
+    text(g, `${(PCT * fill).toFixed(fill < 1 ? 0 : 1).replace('.', RO ? ',' : '.')}%`, 510, 1400, { size: 150, font: 'Display', weight: 400, color: '#ffd23f' });
+    const spare = M.b.area_km2 - M.a.area_km2;
+    const note = p === 'fill' ? (RO ? `din suprafața ${M.b.name}` : `of ${M.b.name}, by area`) : (spare >= 0 ? (RO ? `Mai rămân ${km(spare)}.` : `${km(spare)} to spare. By area, not by shape.`) : (RO ? `${km(-spare)} în plus.` : `${km(-spare)} too big.`));
+    text(g, note, 510, 1505, { size: 44, weight: 600, color: '#b9c7d8', maxw: 860, audit: true });
+  }
+});
+</script></body></html>

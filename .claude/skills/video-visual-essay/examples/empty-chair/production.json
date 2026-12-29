@@ -1,0 +1,1060 @@
+{
+ "title": "Somewhere to sit",
+ "cast": {
+  "narrator": {
+   "voice": "bm_george",
+   "speed": 0.98
+  }
+ },
+ "shots": [
+  {
+   "id": "01",
+   "look": "dark",
+   "lead": 0.15,
+   "hold": 0.15,
+   "textY": 240,
+   "objects": [
+    {
+     "type": "chair",
+     "keys": [
+      {
+       "t": 0,
+       "explode": 0.85
+      },
+      {
+       "t": "line2.end",
+       "explode": 0,
+       "ease": "inout"
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      4.415,
+      2.0,
+      2.347
+     ],
+     "look": [
+      0,
+      0.74,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.03
+    },
+    {
+     "t": "end",
+     "pos": [
+      1.667,
+      1.15,
+      3.134
+     ],
+     "look": [
+      0,
+      0.66,
+      0
+     ],
+     "ap": 0.012,
+     "ease": "out"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "rim": 1.5,
+     "key": 0.3,
+     "env": 0.7
+    },
+    {
+     "t": "line2",
+     "key": 0.55
+    },
+    {
+     "t": "end",
+     "rim": 1,
+     "key": 1,
+     "env": 1
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Why is an empty chair"
+    },
+    {
+     "who": "narrator",
+     "text": "never quite *empty?*",
+     "wait": 0.1
+    }
+   ],
+   "sfx": [
+    {
+     "t": 0,
+     "name": "boom",
+     "gain": 0.8
+    },
+    {
+     "t": "line2.end",
+     "name": "knock",
+     "gain": 0.8
+    }
+   ]
+  },
+  {
+   "id": "02",
+   "look": "dark",
+   "blur": 1.4,
+   "lead": 0.25,
+   "hold": 0.35,
+   "objects": [
+    {
+     "type": "chair"
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      -0.95,
+      1.16,
+      0.55
+     ],
+     "look": [
+      -0.1,
+      0.9,
+      -0.27
+     ],
+     "fov": 30,
+     "ap": 0.028
+    },
+    {
+     "t": "end-0.27",
+     "pos": [
+      -0.42,
+      1.1,
+      0.95
+     ],
+     "look": [
+      0.04,
+      0.86,
+      -0.27
+     ],
+     "ease": "linear"
+    },
+    {
+     "t": "end",
+     "pos": [
+      -0.05,
+      1.07,
+      1.25
+     ],
+     "look": [
+      0.22,
+      0.8,
+      -0.27
+     ],
+     "ease": "in"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.6,
+     "rim": 1.6,
+     "sunPos": [
+      -3,
+      1.6,
+      0.6
+     ]
+    },
+    {
+     "t": "end",
+     "sunPos": [
+      1.5,
+      2.6,
+      1.8
+     ],
+     "key": 0.9
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Look at its *shape.*"
+    }
+   ],
+   "sfx": [
+    {
+     "t": 0,
+     "name": "air",
+     "gain": 0.35
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "look": "light",
+   "blur": 1.6,
+   "lead": 0.3,
+   "hold": 0.45,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "measure",
+     "which": "back",
+     "state": {
+      "draw": 1
+     },
+     "keys": [
+      {
+       "t": 0,
+       "draw": 0
+      },
+      {
+       "t": "w:curve",
+       "draw": 0
+      },
+      {
+       "t": "w:back+0.15",
+       "draw": 1
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.909,
+      1.08,
+      -2.443
+     ],
+     "look": [
+      0,
+      0.74,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.012,
+     "roll": -7
+    },
+    {
+     "t": 0.55,
+     "pos": [
+      3.381,
+      1.02,
+      -0.355
+     ],
+     "look": [
+      0,
+      0.72,
+      0
+     ],
+     "roll": 0,
+     "ease": "out"
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.242,
+      1.02,
+      0.227
+     ],
+     "ease": "linear"
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "This curve|is your *back.*"
+    }
+   ],
+   "sfx": [
+    {
+     "t": 0,
+     "name": "air",
+     "gain": 0.8
+    },
+    {
+     "t": "w:curve",
+     "name": "line",
+     "gain": 0.45
+    },
+    {
+     "t": "w:back+0.15",
+     "name": "glass",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "look": "light",
+   "lead": 0.15,
+   "hold": 0.45,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "measure",
+     "which": "back",
+     "state": {
+      "draw": 1
+     }
+    },
+    {
+     "type": "measure",
+     "which": "height",
+     "state": {
+      "draw": 1
+     },
+     "keys": [
+      {
+       "t": 0,
+       "draw": 0
+      },
+      {
+       "t": "w:height",
+       "draw": 0
+      },
+      {
+       "t": "w:knees+0.1",
+       "draw": 1
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      1.502,
+      0.45,
+      2.825
+     ],
+     "look": [
+      0.06,
+      0.7,
+      0
+     ],
+     "fov": 30,
+     "ap": 0.018
+    },
+    {
+     "t": "end",
+     "pos": [
+      0.927,
+      0.43,
+      2.853
+     ],
+     "ease": "linear"
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "This height|is your *knees.*"
+    }
+   ],
+   "sfx": [
+    {
+     "t": "w:height",
+     "name": "line",
+     "gain": 0.45
+    },
+    {
+     "t": "w:knees+0.1",
+     "name": "glass",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "look": "light",
+   "lead": 0.15,
+   "hold": 0.4,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "measure",
+     "which": "back",
+     "state": {
+      "draw": 1
+     }
+    },
+    {
+     "type": "measure",
+     "which": "height",
+     "state": {
+      "draw": 1
+     }
+    },
+    {
+     "type": "measure",
+     "which": "arms",
+     "state": {
+      "draw": 1
+     },
+     "keys": [
+      {
+       "t": 0,
+       "draw": 0
+      },
+      {
+       "t": "w:waiting",
+       "draw": 0
+      },
+      {
+       "t": "w:arms+0.1",
+       "draw": 1
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.6,
+      3.0,
+      2.6
+     ],
+     "look": [
+      0,
+      0.78,
+      0
+     ],
+     "fov": 30,
+     "ap": 0.02
+    },
+    {
+     "t": "end",
+     "pos": [
+      -0.18,
+      2.9,
+      2.55
+     ],
+     "ease": "linear"
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "These are waiting|for your *arms.*"
+    }
+   ],
+   "sfx": [
+    {
+     "t": "w:waiting",
+     "name": "line",
+     "gain": 0.45
+    },
+    {
+     "t": "w:arms+0.1",
+     "name": "glass",
+     "gain": 0.3
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "look": "light",
+   "lead": 0.2,
+   "hold": 0.75,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "measure",
+     "which": "back",
+     "state": {
+      "draw": 1
+     }
+    },
+    {
+     "type": "measure",
+     "which": "height",
+     "state": {
+      "draw": 1
+     }
+    },
+    {
+     "type": "measure",
+     "which": "arms",
+     "state": {
+      "draw": 1
+     }
+    },
+    {
+     "type": "figure",
+     "pose": "sitting",
+     "state": {},
+     "keys": [
+      {
+       "t": 0,
+       "show": 0
+      },
+      {
+       "t": "w:measured",
+       "show": 0
+      },
+      {
+       "t": "end-0.35",
+       "show": 1,
+       "ease": "inout"
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      3.62,
+      1.3,
+      1.925
+     ],
+     "look": [
+      0,
+      0.82,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.012
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.045,
+      1.15,
+      3.381
+     ],
+     "ease": "smooth"
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "It was measured|from a *body.*"
+    }
+   ],
+   "sfx": [
+    {
+     "t": "w:measured",
+     "name": "air",
+     "gain": 0.5
+    },
+    {
+     "t": "w:body",
+     "name": "boom",
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "look": "dark",
+   "lead": 0.25,
+   "hold": 0.3,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "figure",
+     "pose": "sitting",
+     "state": {}
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      3.045,
+      1.15,
+      3.381
+     ],
+     "look": [
+      0,
+      0.85,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.012
+    },
+    {
+     "t": "end",
+     "pos": [
+      3.994,
+      1.05,
+      1.298
+     ],
+     "ease": "linear"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.6,
+     "rim": 1.3,
+     "sky": 0.5
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "So you never see|just *wood.*"
+    },
+    {
+     "who": "narrator",
+     "text": "You see somewhere|to *sit.*",
+     "wait": 0.3
+    }
+   ],
+   "sfx": [
+    {
+     "t": 0,
+     "name": "boom",
+     "gain": 0.6
+    },
+    {
+     "t": "w:sit",
+     "name": "note",
+     "gain": 0.2
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "look": "dark",
+   "lead": 0.2,
+   "hold": 0.25,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "figure",
+     "pose": "sitting",
+     "state": {}
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      -1.55,
+      1.4,
+      2.3
+     ],
+     "look": [
+      0,
+      1.05,
+      -0.08
+     ],
+     "fov": 30,
+     "ap": 0.024
+    },
+    {
+     "t": "end",
+     "pos": [
+      -2.0,
+      1.15,
+      1.85
+     ],
+     "look": [
+      0,
+      1.0,
+      -0.05
+     ],
+     "ease": "linear"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.55,
+     "rim": 1.5,
+     "sky": 0.5
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Psychology calls that|an *affordance:*"
+    },
+    {
+     "who": "narrator",
+     "text": "what a thing *offers* *you.*",
+     "wait": 0.15
+    }
+   ],
+   "sfx": [
+    {
+     "t": "w:affordance",
+     "name": "glass",
+     "gain": 0.22
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "look": "dark",
+   "lead": 0.25,
+   "hold": 1.0,
+   "objects": [
+    {
+     "type": "chair"
+    },
+    {
+     "type": "figure",
+     "pose": "sitting",
+     "state": {},
+     "keys": [
+      {
+       "t": 0,
+       "gone": 0
+      },
+      {
+       "t": "w:nobody",
+       "gone": 0
+      },
+      {
+       "t": "end-0.1",
+       "gone": 1,
+       "ease": "inout"
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.832,
+      1.2,
+      3.913
+     ],
+     "look": [
+      0,
+      0.76,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.012
+    },
+    {
+     "t": "end",
+     "pos": [
+      -0.598,
+      1.25,
+      4.258
+     ],
+     "ease": "linear"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.75,
+     "rim": 1.1
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "And when nobody|takes the *offer,*"
+    }
+   ],
+   "sfx": [
+    {
+     "t": "w:nobody",
+     "name": "air",
+     "gain": 0.45
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "look": "dark",
+   "lead": 0.15,
+   "hold": 0.25,
+   "objects": [
+    {
+     "type": "chair",
+     "rot": [
+      0,
+      65,
+      0
+     ]
+    },
+    {
+     "type": "wall",
+     "at": [
+      0,
+      0,
+      -0.85
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.75,
+      1.25,
+      2.0
+     ],
+     "look": [
+      0,
+      0.6,
+      0
+     ],
+     "fov": 28,
+     "ap": 0.03
+    },
+    {
+     "t": "end",
+     "pos": [
+      0.6,
+      1.06,
+      5.45
+     ],
+     "look": [
+      0.17,
+      0.94,
+      -0.35
+     ],
+     "ap": 0.008,
+     "ease": "inout"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.55,
+     "rim": 0.7,
+     "sky": 0.5,
+     "env": 0.6
+    },
+    {
+     "t": "end",
+     "key": 0.3,
+     "rim": 0.5,
+     "sky": 0.3,
+     "env": 0.4
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "it is still showing you|*one* *thing.*"
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "11",
+   "look": "dark",
+   "dur": 1.15,
+   "music": false,
+   "silence": {
+    "from": 0,
+    "end": "end"
+   },
+   "objects": [
+    {
+     "type": "chair",
+     "rot": [
+      0,
+      65,
+      0
+     ]
+    },
+    {
+     "type": "wall",
+     "at": [
+      0,
+      0,
+      -0.85
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.6,
+      1.06,
+      5.45
+     ],
+     "look": [
+      0.17,
+      0.94,
+      -0.35
+     ],
+     "fov": 28,
+     "ap": 0.008
+    },
+    {
+     "t": "end",
+     "pos": [
+      0.57,
+      1.05,
+      5.38
+     ],
+     "ease": "linear"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.3,
+     "rim": 0.5,
+     "sky": 0.3,
+     "env": 0.4
+    },
+    {
+     "t": 0.6,
+     "key": 0.14,
+     "rim": 1.6,
+     "sky": 0.14,
+     "env": 0.45,
+     "bg": 0.5
+    }
+   ],
+   "lines": []
+  },
+  {
+   "id": "12",
+   "look": "dark",
+   "textY": 230,
+   "lead": 0.05,
+   "hold": 3.3,
+   "objects": [
+    {
+     "type": "chair",
+     "rot": [
+      0,
+      65,
+      0
+     ]
+    },
+    {
+     "type": "wall",
+     "at": [
+      0,
+      0,
+      -0.85
+     ]
+    },
+    {
+     "type": "figure",
+     "style": "shadow",
+     "rot": [
+      0,
+      65,
+      0
+     ],
+     "state": {
+      "lean": 0
+     },
+     "keys": [
+      {
+       "t": 0,
+       "lean": 0
+      },
+      {
+       "t": 1.9,
+       "lean": 0
+      },
+      {
+       "t": 3.3,
+       "lean": 2.6,
+       "ease": "inout"
+      }
+     ]
+    }
+   ],
+   "cam": [
+    {
+     "t": 0,
+     "pos": [
+      0.57,
+      1.05,
+      5.38
+     ],
+     "look": [
+      0.17,
+      0.94,
+      -0.35
+     ],
+     "fov": 28,
+     "ap": 0.008
+    },
+    {
+     "t": "end",
+     "pos": [
+      0.46,
+      1.02,
+      5.05
+     ],
+     "ease": "linear"
+    }
+   ],
+   "light": [
+    {
+     "t": 0,
+     "key": 0.14,
+     "rim": 1.6,
+     "sky": 0.14,
+     "env": 0.45,
+     "bg": 0.5,
+     "lamp": 0,
+     "lampPos": [
+      -1.5,
+      0.9,
+      3.2
+     ],
+     "lampAt": [
+      0.2,
+      0.75,
+      -0.6
+     ]
+    },
+    {
+     "t": 0.09,
+     "lamp": 5.2,
+     "rim": 0.6,
+     "env": 0.2,
+     "ease": "out"
+    }
+   ],
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Who *isn't* *^there.*",
+     "linger": 3.0,
+     "speed": 0.82
+    }
+   ],
+   "sfx": [
+    {
+     "t": 0,
+     "name": "lamp",
+     "gain": 0.85
+    }
+   ]
+  }
+ ]
+}
